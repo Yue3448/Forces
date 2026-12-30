@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { summarize, day, keyOf } from "./practice";
+import { migrateStatements, summarize, day, keyOf } from "./practice";
 import type { Snapshot, Submission } from "./state";
 const now = new Date(2026, 1, 16, 12);
 const problem = { contestId: 123, index: "A", name: "Sample", rating: 1000 };
@@ -81,4 +81,30 @@ test("older solves count across pages and prevent repeat accepts from inflating 
   expect([s.ok, s.judged, s.solved.size, s.days.size]).toEqual([52, 52, 2, 3]);
   expect(s.weeks).toEqual([0, 0, 0, 0, 0, 0]);
   expect(s.topics).toEqual([["math", 51]]);
+});
+
+test("legacy statements move into Notes once without modifying the source", () => {
+  const statement = "  <img src=x>\r\n\nα  ";
+  const old = {
+    first: {
+      problem,
+      statement,
+      notes: "My notes\n",
+      input: "123",
+      draft: "pass",
+    },
+    second: { problem, statement },
+    third: { problem, notes: "Unchanged" },
+  };
+  const migrated = migrateStatements(old);
+  expect(migrated.first).toEqual({
+    problem,
+    notes: "My notes\n\n\n--- Previous statement text ---\n" + statement,
+    input: "123",
+    draft: "pass",
+  });
+  expect(migrated.second).toEqual({ problem, notes: statement });
+  expect(migrated.third).toEqual(old.third);
+  expect(old.first.statement).toBe(statement);
+  expect(migrateStatements(migrated)).toEqual(migrated);
 });

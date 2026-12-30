@@ -1,5 +1,13 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Statement availability and Notes
+
+**Automatic retrieval remains blocked.** [Current review and sources](docs/research/PROBLEM_RETRIEVAL.md). No documented API body or confirmed website extraction, embedding and retention permissions. The old manual field was intentional. Added a local Rust availability check, a read-only panel with a copyable public link, and per-journal migration into Notes on load. The next journal write persists the migration. No change to network access, CSP, runner or submission.
+
+**Verified.** Passed 13 Vitest tests, 15 offline Rust tests, 3 synthetic Python reader tests, ESLint, Prettier, rustfmt, Clippy, TypeScript, Vite and optimized Tauri --no-bundle. Inspected WebKitGTK on private Xvfb with temporary Arch dependencies, isolated storage, a refused HTTPS proxy and startup sync held by the scheduler cooldown. Opened a synthetic catalog problem, checked the copy confirmation for a synthetic record keyed 2304A and confirmed old text including literal markup appeared after existing Notes.
+
+**Unverified.** No real problem page request for 2304A or other tasks, no live sample extraction, execution of imported cases, language or offline statement cache, or statement transport failure test. The offline XML tests cover synthetic math, table, image references, multiple samples and hostile input only. Skipped the opt-in profile network test. No external inquiry or push.
+
 ## Phase 5 · Redesigned release on the desktop
 
 Closed the previous window normally and launched the optimized redesign on Niri/Wayland with the existing desktop data and preferences. Verified the running executable matched the rebuilt binary and held the normal SQLite cache open. Inspected Home at 1912×1154 with the tracked profile, cached history, heatmap, recent submissions and practice picks visible. Left Forces open for review. No manual refresh, profile switch or preference edits.

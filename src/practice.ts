@@ -12,19 +12,39 @@ export type Entry = {
   draft?: string;
   input?: string;
   language?: import("./integrations").Language;
-  statement?: string;
   expected?: string;
   actual?: string;
 };
 export type Journal = Record<string, Entry>;
-export function useStored<T>(key: string, fallback: T) {
+// Read old journals without rewriting storage until the next journal save.
+export function migrateStatements(
+  journal: Record<string, Entry & { statement?: string }>,
+): Journal {
+  return Object.fromEntries(
+    Object.entries(journal).map(([key, { statement, ...entry }]) => {
+      if (statement) {
+        entry.notes = entry.notes
+          ? entry.notes + "\n\n--- Previous statement text ---\n" + statement
+          : statement;
+      }
+      return [key, entry];
+    }),
+  );
+}
+
+export function useStored<T>(
+  key: string,
+  fallback: T,
+  restore: (value: T) => T = (value) => value,
+) {
   const [record, set] = useState(() => {
     try {
       return {
-        value:
+        value: restore(
           (JSON.parse(
             localStorage.getItem("forces.4." + key) ?? "null",
           ) as T) ?? fallback,
+        ),
         error: false,
       };
     } catch {

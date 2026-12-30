@@ -1137,3 +1137,39 @@ summary:focus-visible,
     display: none;
   }
 }
+
+.statement {
+  padding: 16px;
+  background: var(--raised);
+  border-radius: var(--lg);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.statement h3 {
+  font-size: 16px;
+  margin: 16px 0 6px;
+}
+.statement p {
+  margin: 0 0 16px;
+}
+.official-link {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.official-link input {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.statement-loading::after {
+  content: "";
+  display: block;
+  background: linear-gradient(
+    var(--line) 0 35%,
+    transparent 35% 65%,
+    var(--line) 65%
+  );
+  height: 32px;
+  border-radius: var(--sm);
+  margin-top: 12px;
+}

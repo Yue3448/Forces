@@ -48,7 +48,7 @@ Clip tables and editor contents at their boundaries. Round small activity cells 
 
 Use 150ms color and switch transitions, 120ms focus color transitions and a 140ms entrance for dialogs and panels. Enable motion only with no reduced-motion preference. Keep cursor movement, resizing and navigation immediate.
 
-Show loading, empty and cache failure states explicitly. Preserve test set, observation time and official status in detailed history. Keep local checks and annotations separate. Statement text and submission remain manual.
+Show loading, empty and cache failure states explicitly. Preserve test set, observation time and official status in detailed history. Keep local checks and annotations separate. Statement uses a rounded read-only availability panel with a secondary copy action. Retry appears only on desktop communication failure. Personal text belongs in Notes. Submission remains manual.
 
 ## Keyboard
 

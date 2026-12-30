@@ -22,7 +22,14 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { problemId, useCache, type Problem, type Snapshot } from "./state";
-import { day, keyOf, summarize, useStored, type Journal } from "./practice";
+import {
+  day,
+  keyOf,
+  summarize,
+  migrateStatements,
+  useStored,
+  type Journal,
+} from "./practice";
 import { Activity, Analytics, Bars, History, date } from "./insights";
 import { Workspace, type Save } from "./workspace";
 import { Catalog } from "./catalog";
@@ -94,7 +101,11 @@ function Desktop({
 }) {
   const user = data.profile,
     scope = user?.handle.toLowerCase() ?? "@guest";
-  const [journal, write, failed] = useStored<Journal>("journal." + scope, {});
+  const [journal, write, failed] = useStored<Journal>(
+    "journal." + scope,
+    {},
+    migrateStatements,
+  );
   const [theme, setTheme, themeError] = useStored("theme", "dark");
   const [range, setRange, rangeError] = useStored("range." + scope, {
     min: 800,
@@ -161,7 +172,6 @@ function Desktop({
         e.mark ||
         e.draft ||
         e.notes ||
-        e.statement ||
         e.expected ||
         e.actual ||
         e.input,

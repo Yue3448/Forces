@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { keyOf, type Entry } from "./practice";
 import { problemId, type Problem, type Snapshot } from "./state";
+import { Statement } from "./statement";
 import { Verdict } from "./insights";
 
 export type Save = (p: Problem, patch: Partial<Entry>) => boolean;
@@ -119,7 +120,7 @@ export function Workspace({
     (r) => keyOf(r.submission.problem) === keyOf(p),
   );
   function field(
-    name: "statement" | "notes" | "expected" | "actual" | "input",
+    name: "notes" | "expected" | "actual" | "input",
     label: string,
   ) {
     return (
@@ -195,28 +196,7 @@ export function Workspace({
               ) : tab === "Notes" ? (
                 field("notes", "Personal notes")
               ) : (
-                <>
-                  <p>
-                    {p.rating ?? "Unrated"} · {p.tags?.join(", ")}{" "}
-                  </p>
-                  {p.contestId != null && (
-                    <input
-                      aria-label="Official problem URL"
-                      readOnly
-                      onFocus={(ev) => ev.target.select()}
-                      value={
-                        "https://codeforces.com/contest/" +
-                        p.contestId +
-                        "/problem/" +
-                        encodeURIComponent(p.index)
-                      }
-                    />
-                  )}
-                  {field(
-                    "statement",
-                    "Add your own statement text here. Official statements are not imported.",
-                  )}
-                </>
+                <Statement problem={p} notes={() => select("Notes")} />
               )}
             </section>
             <div

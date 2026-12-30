@@ -439,9 +439,9 @@ export function Settings({
             )}
             <h2>Known limitations</h2>
             <p>
-              Manual statements and submissions. Codeforces alone judges
-              solutions. History covers publicly visible submissions. Syntax
-              highlighting only, without language servers.
+              Official statements unavailable. Manual submissions. Codeforces
+              alone judges solutions. History covers publicly visible
+              submissions. Syntax highlighting only, without language servers.
             </p>
             <h2>Diagnostics</h2>
             <p>

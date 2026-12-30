@@ -1,5 +1,6 @@
 mod api;
 mod domain;
+mod statement;
 mod store;
 mod sync;
 
@@ -105,6 +106,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             snapshot,
+            statement::statement,
             synchronize,
             clear_catalog,
             helper
