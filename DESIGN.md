@@ -8,27 +8,47 @@ Use semantic custom properties from src/style.css. The initial dark palette draw
 
 |Purpose|Token|Dark|Light|
 |---|---|---|---|
-|Workspace|--base|#171620|#f7f6fa|
-|Navigation|--rail|#1c1b27|#eeedf4|
-|Surface|--panel|#201f2d|#ffffff|
-|Hover and selection|--hover|#302e43|#e9e4f3|
-|Dividers|--line|#39374a|#d6d1de|
-|Primary text|--text|#efedf8|#282435|
-|Metadata|--muted|#b3afc7|#615c70|
-|Actions and problem IDs|--accent|#c6a5ef|#76449f|
+|Workspace|--base|#141318|#f7f6fa|
+|Navigation|--rail|#19181e|#eeedf4|
+|Surface|--panel|#1e1c24|#ffffff|
+|Raised fields and headers|--raised|#252130|#f4f1fa|
+|Hover|--hover|#332b40|#e9e4f3|
+|Dividers|--line|#302d38|#d6d1de|
+|Primary text|--text|#e0def4|#282435|
+|Metadata|--muted|#a6a1bc|#615c70|
+|Actions and problem IDs|--accent|#c4a7e7|#76449f|
 |On accent|--ink|#221633|#ffffff|
-|Acceptance|--green|#8adbc9|#126c61|
-|Pending or provisional|--gold|#f3c58f|#865200|
-|Errors and negative verdicts|--red|#ff9daf|#ad304d|
+|Acceptance|--green|#9ccfd8|#126c61|
+|Pending or provisional|--gold|#f6c177|#865200|
+|Errors and negative verdicts|--red|#fa8ca7|#982342|
 |Focus ring|--blue|#9ccfe4|#236785|
 
-## Components
+Selection mixes 14% of the current accent into the rail. Use a stronger secondary text color and lighter dark-theme errors than the initial brief for legibility on tinted surfaces. Pair color with text for all verdicts.
 
-- Use the Linux system font at 14px with 1.5 line height and tabular digits. Use 20px page titles, 16px section headings, 13px tables and 12px metadata. Problem IDs and drafts use monospace by default. Draft size ranges from 12 to 24px with optional wrapping.
-- Keep related actions 8px apart. Separate sections by 16px and use 24–28px page insets at laptop width. Use one-pixel borders, 6px control corners and 9px section corners. At 960px or less collapse the rail and stack charts.
-- Use Lucide line icons at 16px alongside labels. The angular F is original. Keep one primary action per task. Use accent on selected navigation and pressed controls, a tinted background on hover and reduced opacity for disabled actions. No animated transitions or automatic scrolling of content.
-- Expose explicit loading status, actionable empty states and fixed error messages. Preserve cached content on network errors. Keep test set, observation time and official status visible in detailed history. Display local annotations separately.
-- Use native buttons, select controls, modal dialog, summaries and text fields. Maintain a visible 2px focus ring and target at least 4.5:1 for normal text. Provide text for verdicts, numeric chart labels and a daily count disclosure beside the heatmap. Keep Tab available for leaving the editor.
+## Identity and layout
+
+- Pair the original terminal in [forces.svg](src-tauri/icons/forces.svg) with the lowercase **forces.** wordmark. Use the same asset in the rail, guest welcome and About. Regenerate the Tauri icon with `rsvg-convert -w 512 src-tauri/icons/forces.svg -o src-tauri/icons/icon.png`. Keep credits in About and README.
+- Use the Linux system sans at 14px/1.5 with tabular digits, 22px page titles, 16px section headings, 13px tables and 12px metadata. The welcome headline uses 28px. Use monospace for IDs, local test data and configurable 12–24px drafts.
+- Space actions by 8px, stacks and split panels by 16px, and laptop page edges by 24–28px. On wider displays use 32–48px insets and cap reading pages at 1440px. At 960px or less collapse the rail and stack the Home and Analytics columns.
+- Center one onboarding form for new guests. Retain guest practice tools when a catalog or unfinished work exists. For tracked profiles, keep activity and recent history together beside unfinished work, recommendations and difficulty counts.
+
+## Component geometry
+
+|CSS token|Radius|Use|
+|---|---|---|
+|--xs|6px|Key hints, summaries, active code lines|
+|--sm|8px|Compact actions, ratings, verdicts and list items|
+|--md|12px|Fields, navigation, buttons, nested tables and editor wells|
+|--lg|16px|Groups, standalone tables and avatar|
+|--xl|20px|Profile and split panels|
+|--floating|24px|Onboarding, command palette and confirmation dialog|
+|--pill|999px|Switches, scroll thumbs and progress tracks|
+
+Clip tables and editor contents at their boundaries. Round small activity cells at half the smallest token. Keep the 16–18px Lucide icons thin. Use native fields, checkboxes styled as switches, and modal dialogs with a safe initial action. Keep the 2px focus ring, daily count disclosure, textual verdicts and Tab exit from CodeMirror. Native popup menus and tooltips can follow the system theme.
+
+Use 150ms color and switch transitions, 120ms focus color transitions and a 140ms entrance for dialogs and panels. Enable motion only with no reduced-motion preference. Keep cursor movement, resizing and navigation immediate.
+
+Show loading, empty and cache failure states explicitly. Preserve test set, observation time and official status in detailed history. Keep local checks and annotations separate. Statement text and submission remain manual.
 
 ## Keyboard
 
@@ -47,7 +67,6 @@ Use semantic custom properties from src/style.css. The initial dark palette draw
 Home and Analytics use all cached Codeforces observations for the active handle across all modes. The coverage line shows the submission count, distinct solves and time of the last complete public scan. Legacy caches prompt for a refresh. The Home preview shows five rows. Submissions pages through the complete list in groups of 50. Only the heatmap and rolling trends use fixed time windows. A blank activity cell means no observed submission. It cannot establish inactivity. The streak counts consecutive local calendar days with an observation through today. Weeks are rolling seven-day windows. Solves count distinct problems with OK on TESTS, assigned to the earliest observed acceptance. Acceptance counts all such attempts divided by TESTS attempts with a verdict other than TESTING or SKIPPED. An empty denominator displays a dash. Topics count one attempt under each available tag.
 
 Practice picks take the first four catalog matches within the inclusive rating range and optional topic, excluding observed attempts, marked solves and drafts. Older solves may reappear. Continue working includes observed attempts and drafts without an observed or marked solve. Personal marks never change official metrics.
-
 
 ## Phase 5 preferences
 

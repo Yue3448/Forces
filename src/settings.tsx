@@ -1,3 +1,4 @@
+import { Brand } from "./brand";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BadgeInfo,
@@ -164,7 +165,7 @@ export function Settings({
   }
   return (
     <div className="preferences">
-      <div className="row">
+      <div className="row tabs">
         {(Object.keys(sections) as Section[]).map((name) => {
           const Icon = sections[name];
           return (
@@ -415,11 +416,11 @@ export function Settings({
         {section === "About" && (
           <>
             <div className="identity">
-              <SquareTerminal />
+              <Brand />
               <div>
-                <h1>
-                  Forces <small>0.2.0 · Linux desktop</small>
-                </h1>
+                <h2>A better space to think.</h2>
+                <small>0.2.0 · Linux desktop</small>
+                <br />
                 Unofficial Codeforces client · Personal, non-commercial project
               </div>
             </div>

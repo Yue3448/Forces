@@ -193,7 +193,9 @@ export function Catalog({
                   <td className="tags" title={p.tags?.join(", ")}>
                     {p.tags?.join(", ") || "—"}
                   </td>
-                  <td>{p.rating ?? "—"}</td>
+                  <td>
+                    <span className="rating">{p.rating ?? "—"}</span>
+                  </td>
                   <td>
                     {stats.solved.has(k) ? (
                       <span className="good">Solved</span>

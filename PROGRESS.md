@@ -1,5 +1,13 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Soft minimalist desktop refresh
+
+Applied the [updated visual system](DESIGN.md) across the existing desktop screens. Shared an original terminal SVG across onboarding, the rail and About, and rendered its PNG for the Linux window icon. Removed sidebar credits and retained About and README attribution. Added a guest welcome, personalized Home, rounded editor and table surfaces, themed switches, motion preferences and a native HTML catalog confirmation with Cancel focused. Kept bundled CodeMirror, manual statement entry and manual submission. No changes to data sources, IPC, sync, runner permissions or Phase 3 gates.
+
+**Checks on Arch Linux.** Passed 12 Vitest and 13 offline Rust tests, ESLint, Prettier, TypeScript, Vite and optimized Tauri `--no-bundle`. Inspected the standalone WebKitGTK release with the existing temporary libraries on private Xvfb at 1366×768 and 1920×1080. Used isolated guest storage and a synthetic SQLite cache with a forced scheduler cooldown. Reviewed all seven destinations and guest onboarding at both sizes. Fixed clipped rating digits and native select fills. Also checked all Settings categories, light theme, catalog keyboard navigation, palette, confirmation cancellation, Focus Mode, split dragging, save and draft persistence after restart. A sandboxed Python draft printed 42 with exit 0.
+
+**Limits.** Only the written redesign brief was attached, so direct reference-image comparison was unavailable. No native Wayland, installed launcher, assistive technology or reduced-motion runtime check. No live sync, network test, Kotlin execution, WakaTime account operation or submission. System-rendered menus and tooltips may vary by desktop.
+
 ## Phase 5 · Incremental startup sync
 
 Implemented [cache-first startup](ARCHITECTURE.md) for the active public handle. Enabled by default with a General preference. The shared scheduler checks recent submissions in pages of 20. Manual account refresh still scans all pages for older rejudges and previously hidden submissions. No polling, account login or solution submission.

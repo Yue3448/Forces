@@ -9,7 +9,14 @@ import {
   type Language,
 } from "./integrations";
 import { useState, useEffect } from "react";
-import { Bookmark, Maximize2, Minimize2, Repeat2 } from "lucide-react";
+import {
+  Play,
+  Save as SaveIcon,
+  Bookmark,
+  Maximize2,
+  Minimize2,
+  Repeat2,
+} from "lucide-react";
 import { keyOf, type Entry } from "./practice";
 import { problemId, type Problem, type Snapshot } from "./state";
 import { Verdict } from "./insights";
@@ -164,7 +171,7 @@ export function Workspace({
         {!focus && (
           <>
             <section style={{ width: prefs.width + "%" }}>
-              <div className="row">
+              <div className="row tabs">
                 {["Statement", "Notes", "Official history"].map((t) => (
                   <button
                     key={t}
@@ -255,6 +262,7 @@ export function Workspace({
               title={prefs.keys.Save}
               onClick={() => persist(e.draft ?? "", true)}
             >
+              <SaveIcon />
               {saved ? "Saved" : "Save"}
             </button>
             <button
@@ -300,6 +308,7 @@ export function Workspace({
                 disabled={running || !e.draft}
                 onClick={execute}
               >
+                <Play />
                 {running ? "Running…" : "Run locally"}
               </button>
               <small>Own code only · Exact comparison · {prefs.seconds}s</small>
@@ -323,9 +332,9 @@ export function Workspace({
           </details>
           <div className="line">
             <small>
-              Codeforces · choose{" "}
-              {language === "Python" ? "Python 3" : "Kotlin"} manually · History
-              is unlinked
+              Submit manually on Codeforces · choose{" "}
+              {language === "Python" ? "Python 3" : "Kotlin"} · History is
+              unlinked
             </small>
             {history[0] && (
               <button

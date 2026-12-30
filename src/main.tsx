@@ -1,3 +1,4 @@
+import { Brand } from "./brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -8,6 +9,9 @@ import {
   History as Clock,
   Notebook,
   Command,
+  UserRound,
+  Sparkles,
+  PlayCircle,
   Sun,
   Moon,
   RefreshCw,
@@ -63,7 +67,7 @@ function App() {
     />
   ) : (
     <main>
-      <h1>Forces</h1>
+      <Brand />
       <p role="status">{cache.busy || cache.error}</p>
       {!cache.busy && (
         <button onClick={() => cache.update("Cache")}>Reload cache</button>
@@ -132,6 +136,7 @@ function Desktop({
     [focused, setFocus] = useState(false);
   const [query, search] = useState(""),
     [index, highlight] = useState(0);
+  const confirmClear = useRef<HTMLDialogElement>(null);
   const palette = useRef<HTMLDialogElement>(null);
   const [today, tick] = useState(() => day(new Date()));
   useEffect(() => {
@@ -193,6 +198,7 @@ function Desktop({
     function shortcut(e: KeyboardEvent) {
       if (
         palette.current?.open ||
+        confirmClear.current?.open ||
         e.defaultPrevented ||
         (e.target as HTMLElement).closest(".preferences input[readonly]")
       )
@@ -277,7 +283,7 @@ function Desktop({
         <button className="item" key={keyOf(p)} onClick={() => open(p)}>
           <code>{problemId(p)}</code>
           <span>{p.name}</span>
-          <small>{p.rating ?? "—"}</small>
+          <small className="rating">{p.rating ?? "—"}</small>
         </button>
       ))
     ) : (
@@ -309,12 +315,7 @@ function Desktop({
     >
       {!focused && (
         <aside>
-          <div className="brand">
-            <svg viewBox="0 0 32 32" width="28" height="28" fill="currentColor">
-              <path d="M1 27 12 5h19l-3 6H16L8 27zm12 0 6-12h8l-3 6h-2l-3 6z" />
-            </svg>
-            Forces
-          </div>
+          <Brand />
           <button className="command" onClick={commands}>
             <Command />
             Commands <kbd>{keys.Commands}</kbd>
@@ -346,14 +347,9 @@ function Desktop({
                 edit(true);
               }}
             >
-              <Settings2 />
+              <UserRound />
               Change handle
             </button>
-            <small>
-              Unofficial Codeforces client
-              <br />
-              Developed with OpenAI Codex under human direction
-            </small>
           </div>
         </aside>
       )}
@@ -409,26 +405,23 @@ function Desktop({
                 go("Home");
                 edit(true);
               }}
-              clear={() => {
-                if (
-                  !busy &&
-                  window.confirm(
-                    "Clear cached problem metadata? Your drafts and history will stay.",
-                  )
-                )
-                  void update("Clear");
-              }}
+              clear={() => confirmClear.current?.showModal()}
             />
           )}
           {page === "Home" && (
             <>
               {(!user || editing) && (
-                <section className="welcome">
+                <section className={user ? "change" : "welcome"}>
+                  {!user && (
+                    <>
+                      <Brand />
+                      <h1>A better space to think.</h1>
+                    </>
+                  )}
                   <h2>Track a public handle</h2>
                   <p>
-                    Load your Codeforces profile and public submission history
-                    for offline browsing. No sign-in required. Local work is
-                    separate for each handle and guest.
+                    View your Codeforces profile and public submissions offline.
+                    No sign-in required. Each handle has its own local drafts.
                   </p>
                   <form
                     className="row"
@@ -463,6 +456,16 @@ function Desktop({
                       </button>
                     )}
                   </form>
+                  {!user && (
+                    <div className="guest">
+                      <small>
+                        Practicing as a guest? Your work stays on this device.
+                      </small>
+                      <button className="link" onClick={() => go("Notebook")}>
+                        Open notebook <ArrowRight />
+                      </button>
+                    </div>
+                  )}
                 </section>
               )}
               {user && (
@@ -473,7 +476,9 @@ function Desktop({
                         {user.handle[0].toUpperCase()}
                       </div>
                       <div>
-                        <h2>{user.handle}</h2>
+                        <h2>
+                          Welcome back, <span>{user.handle}</span>
+                        </h2>
                         <small>
                           {user.rank ?? "Unrated"} · Peak{" "}
                           {user.maxRating ?? "—"}
@@ -503,101 +508,99 @@ function Desktop({
                   {coverage}
                 </>
               )}
-              <div className="columns">
-                {!user && (
-                  <section>
-                    <h2>Practice without a handle</h2>
-                    <p>
-                      Browse cached problems, keep a draft and collect problems
-                      for revision in Notebook. Guest work stays on this device.
-                    </p>
-                    <button onClick={() => go("Notebook")}>
-                      Open notebook <ArrowRight />
-                    </button>
-                  </section>
-                )}
-                {user && (
-                  <>
-                    <section>
-                      <Activity stats={stats} />
-                    </section>
-                    <section>
-                      <div className="line">
-                        <h2>Solved by difficulty</h2>
-                        <button
-                          className="link"
-                          onClick={() => go("Analytics")}
-                        >
-                          View all <ArrowRight />
-                        </button>
-                      </div>
-                      <div className="limited" tabIndex={0}>
-                        <Bars rows={stats.difficulties} />
-                      </div>
-                    </section>
-                    <section>
-                      <div className="line">
-                        <h2>Recent submissions</h2>
-                        <button
-                          className="link"
-                          onClick={() => go("Submissions")}
-                        >
-                          View all <ArrowRight />
-                        </button>
-                      </div>
-                      <History data={data} open={open} short />
-                    </section>
-                  </>
-                )}
-                <div className="stack">
-                  <section>
-                    <h2>Continue working</h2>
-                    {links(unfinished, "No unfinished attempts or drafts.")}
-                  </section>
-                  <section>
-                    <h2>Practice picks</h2>
-                    <div className="row">
-                      <input
-                        aria-label="Minimum practice rating"
-                        type="number"
-                        step="100"
-                        value={range.min}
-                        onChange={(e) =>
-                          setRange({ ...range, min: +e.target.value })
-                        }
-                      />
-                      –
-                      <input
-                        aria-label="Maximum practice rating"
-                        type="number"
-                        step="100"
-                        value={range.max}
-                        onChange={(e) =>
-                          setRange({ ...range, max: +e.target.value })
-                        }
-                      />
-                      <select
-                        aria-label="Practice topic"
-                        value={range.topic}
-                        onChange={(e) =>
-                          setRange({ ...range, topic: e.target.value })
-                        }
-                      >
-                        <option value="">All topics</option>
-                        {topics.map((t) => (
-                          <option key={t}>{t}</option>
-                        ))}
-                      </select>
+              {user || unfinished.length || data.total ? (
+                <div className="columns">
+                  {user && (
+                    <div className="stack">
+                      <section>
+                        <Activity stats={stats} />
+                      </section>
+                      <section>
+                        <div className="line">
+                          <h2>Recent submissions</h2>
+                          <button
+                            className="link"
+                            onClick={() => go("Submissions")}
+                          >
+                            View all <ArrowRight />
+                          </button>
+                        </div>
+                        <History data={data} open={open} short />
+                      </section>
                     </div>
-                    {links(
-                      recommended,
-                      data.total
-                        ? "No matches. Adjust the rating range or topic."
-                        : "Refresh the problemset to get suggestions.",
+                  )}
+                  <div className="stack">
+                    <section>
+                      <h2>
+                        <PlayCircle />
+                        Continue working
+                      </h2>
+                      {links(unfinished, "No unfinished attempts or drafts.")}
+                    </section>
+                    <section>
+                      <h2>
+                        <Sparkles />
+                        Practice picks
+                      </h2>
+                      <div className="row">
+                        <input
+                          aria-label="Minimum practice rating"
+                          type="number"
+                          step="100"
+                          value={range.min}
+                          onChange={(e) =>
+                            setRange({ ...range, min: +e.target.value })
+                          }
+                        />
+                        –
+                        <input
+                          aria-label="Maximum practice rating"
+                          type="number"
+                          step="100"
+                          value={range.max}
+                          onChange={(e) =>
+                            setRange({ ...range, max: +e.target.value })
+                          }
+                        />
+                        <select
+                          aria-label="Practice topic"
+                          value={range.topic}
+                          onChange={(e) =>
+                            setRange({ ...range, topic: e.target.value })
+                          }
+                        >
+                          <option value="">All topics</option>
+                          {topics.map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                        </select>
+                      </div>
+                      {links(
+                        recommended,
+                        data.total
+                          ? "No matches. Adjust the rating range or topic."
+                          : "Refresh the problemset to get suggestions.",
+                      )}
+                    </section>
+                    {user && (
+                      <section>
+                        <div className="line">
+                          <h2>Solved by difficulty</h2>
+                          <button
+                            className="link"
+                            onClick={() => go("Analytics")}
+                          >
+                            View all <ArrowRight />
+                          </button>
+                        </div>
+                        <div className="limited" tabIndex={0}>
+                          <Bars rows={stats.difficulties} />
+                        </div>
+                      </section>
                     )}
-                  </section>
+                  </div>
                 </div>
-              </div>
+              ) : null}
             </>
           )}
           {page === "Analytics" && (
@@ -676,6 +679,22 @@ function Desktop({
           {keys.Commands} · Commands
         </footer>
       </div>
+      <dialog ref={confirmClear} aria-labelledby="clear-title">
+        <form method="dialog" className="confirm">
+          <h2 id="clear-title">Clear cached problems?</h2>
+          <p>Your drafts and submission history will stay on this device.</p>
+          <div className="row">
+            <button autoFocus>Cancel</button>
+            <button
+              className="primary"
+              disabled={!!busy}
+              onClick={() => void update("Clear")}
+            >
+              Clear catalog
+            </button>
+          </div>
+        </form>
+      </dialog>
       <dialog
         aria-label="Commands"
         ref={palette}
