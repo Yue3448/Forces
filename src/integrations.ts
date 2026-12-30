@@ -82,6 +82,7 @@ export function chord(e: KeyboardEvent) {
 }
 export const defaults = {
   start: "Home",
+  syncOnStart: true,
   catalog: true,
   accent: "Iris",
   ui: "system-ui",

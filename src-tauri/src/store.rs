@@ -1,5 +1,5 @@
 use crate::domain::{Error, Problem, Profile, Result, Submission};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -119,7 +119,29 @@ impl Store {
         tx.commit()?;
         Ok(())
     }
+    pub fn active_history(&self) -> Result<Option<(String, Option<i64>)>> {
+        Ok(self
+            .0
+            .query_row(
+                "SELECT active, (SELECT max(id) FROM submissions WHERE handle=active)
+             FROM settings WHERE active IS NOT NULL",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?)
+    }
+
     pub fn history(&mut self, handle: &str, rows: &[Submission], now: i64) -> Result<()> {
+        self.merge_history(handle, rows, now, true)
+    }
+
+    pub fn merge_history(
+        &mut self,
+        handle: &str,
+        rows: &[Submission],
+        now: i64,
+        full: bool,
+    ) -> Result<()> {
         let tx = self.0.transaction()?;
         for s in rows {
             tx.execute(
@@ -128,10 +150,12 @@ impl Store {
                 params![handle, s.id, encode(s)?, now],
             )?;
         }
-        tx.execute(
-            "UPDATE profiles SET history_at=?, history_complete=1 WHERE handle=?",
-            params![now, handle],
-        )?;
+        if full {
+            tx.execute(
+                "UPDATE profiles SET history_at=?, history_complete=1 WHERE handle=?",
+                params![now, handle],
+            )?;
+        }
         tx.commit()?;
         Ok(())
     }
@@ -223,6 +247,19 @@ mod persistence {
         assert_eq!(all.history_at, Some(4));
         assert_eq!(all.submissions.len(), 101);
         assert_eq!(all.submissions[100].submission.id, 1);
+        assert_eq!(
+            store.active_history().unwrap(),
+            Some(("Example".into(), Some(101)))
+        );
+        store
+            .merge_history("Example", &rows[81..], 5, false)
+            .unwrap();
+        let latest = store.snapshot().unwrap();
+        assert_eq!(latest.submissions.len(), 101);
+        assert_eq!(latest.history_at, Some(4));
+        assert!(latest.history_complete);
+        assert_eq!(latest.submissions[19].observed, 5);
+        assert_eq!(latest.submissions[20].observed, 4);
     }
 
     #[test]
@@ -263,6 +300,10 @@ mod persistence {
         assert!(encode(&saved.submissions[0]).unwrap().contains("\"OK\""));
         assert_eq!(store.next_request().unwrap(), 1234);
         store.profile(&other, 6).unwrap();
+        assert_eq!(
+            store.active_history().unwrap(),
+            Some(("Other".into(), None))
+        );
         assert!(store.snapshot().unwrap().submissions.is_empty());
         drop(store);
         std::fs::remove_file(path).unwrap();

@@ -111,7 +111,46 @@ export function failure(error: unknown, data?: Partial<Snapshot>) {
 export function problemId(p: Problem) {
   return String(p.contestId ?? "") + p.index;
 }
-export function useCache() {
+function emitVerdicts(previous: Snapshot | undefined, next: Snapshot) {
+  const old = new Map(
+    previous?.submissions.map((r) => [r.submission.id, r.submission]),
+  );
+  for (const {
+    submission: { id, verdict, testset, programmingLanguage },
+  } of next.submissions) {
+    const prev = old.get(id);
+    if (verdict && (prev?.verdict !== verdict || prev?.testset !== testset))
+      events.emit("verdict", {
+        id,
+        verdict,
+        testset,
+        programmingLanguage,
+      });
+  }
+}
+
+type HistoryUpdate = { rows: Submission[]; observed: number; full: boolean };
+
+export function mergeStartup(cache: Snapshot, update: HistoryUpdate): Snapshot {
+  const byId = new Map(
+    cache.submissions.map((row) => [row.submission.id, row]),
+  );
+  for (const submission of update.rows) {
+    byId.set(submission.id, { submission, observed: update.observed });
+  }
+  return {
+    ...cache,
+    submissions: [...byId.values()].sort(
+      (a, b) => b.submission.id - a.submission.id,
+    ),
+    history_at: update.full ? update.observed : cache.history_at,
+    history_complete: cache.history_complete || update.full,
+  };
+}
+
+export function useCache(syncOnStart: boolean) {
+  // A preference change applies to the next launch, never to the current session.
+  const [startup] = useState(syncOnStart);
   const [data, setData] = useState<Snapshot>();
   const [busy, setBusy] = useState("Loading cache…");
   const [error, setError] = useState("");
@@ -125,10 +164,53 @@ export function useCache() {
     return result;
   }
   useEffect(() => {
-    void load()
-      .catch((e) => setError(message(e)))
-      .finally(() => setBusy(""));
-  }, []);
+    let active = true;
+    async function initialize() {
+      const cache = await invoke<Snapshot>("snapshot");
+      if (!active) return;
+      setData(cache);
+      if (!startup || !cache.profile) return;
+      setBusy("Checking submissions…");
+      try {
+        const update = await invoke<HistoryUpdate | null>("synchronize", {
+          request: "Startup",
+        });
+        if (!active || !update) return;
+        const next = mergeStartup(cache, update);
+        setData(next);
+        emitVerdicts(cache, next);
+        const added = next.submissions.length - cache.submissions.length;
+        setConnection(added ? "+" + added + " submissions" : "Sync OK");
+        setDiagnostics(
+          [
+            "Startup · user.status",
+            update.rows.length + " checked",
+            added + " new",
+            new Date(update.observed).toLocaleString(),
+          ].join(" · "),
+        );
+      } catch (e) {
+        if (!active) return;
+        const { text, detail } = failure(e, cache);
+        setConnection("Sync failed");
+        setDiagnostics(
+          ["Startup", new Date().toLocaleString(), text, detail]
+            .filter(Boolean)
+            .join(" · "),
+        );
+      }
+    }
+    void initialize()
+      .catch((e) => {
+        if (active) setError(message(e));
+      })
+      .finally(() => {
+        if (active) setBusy("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [startup]);
   async function update(
     action: "Cache" | { Account: string } | "Catalog" | "Clear",
     download: boolean | "always" = true,
@@ -160,24 +242,7 @@ export function useCache() {
       const next = await load();
 
       if (action !== "Catalog") {
-        const old = new Map(
-          data?.submissions.map((r) => [r.submission.id, r.submission]),
-        );
-        for (const {
-          submission: { id, verdict, testset, programmingLanguage },
-        } of next.submissions) {
-          const prev = old.get(id);
-          if (
-            verdict &&
-            (prev?.verdict !== verdict || prev?.testset !== testset)
-          )
-            events.emit("verdict", {
-              id,
-              verdict,
-              testset,
-              programmingLanguage,
-            });
-        }
+        emitVerdicts(data, next);
       }
       const includeCatalog =
         action !== "Catalog" &&

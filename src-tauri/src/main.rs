@@ -35,7 +35,10 @@ async fn snapshot(db: State<'_, Database>) -> Result<Snapshot> {
 }
 
 #[tauri::command]
-async fn synchronize(db: State<'_, Database>, request: sync::Refresh) -> Result<()> {
+async fn synchronize(
+    db: State<'_, Database>,
+    request: sync::Refresh,
+) -> Result<Option<sync::HistoryUpdate>> {
     worker(db, move |s| sync::refresh(s, request)).await
 }
 

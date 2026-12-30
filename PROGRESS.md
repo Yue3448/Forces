@@ -1,5 +1,13 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Incremental startup sync
+
+Implemented [cache-first startup](ARCHITECTURE.md) for the active public handle. Enabled by default with a General preference. The shared scheduler checks recent submissions in pages of 20. Manual account refresh still scans all pages for older rejudges and previously hidden submissions. No polling, account login or solution submission.
+
+**Native verification.** Restarted the optimized release on Niri/Wayland with existing preferences and storage. Without manual refresh, Settings reported 20 checked and zero new. Inspected both Submissions pages. Only the newest 20 observation times changed. The other 49, the full scan time and 39 distinct solves remained unchanged. No new public submission was available during this check. Synthetic tests covered new IDs across several pages, verdict changes, duplicates, guest startup, cooldown and per-profile isolation. Passed 13 offline Rust and 12 Vitest tests, Clippy, rustfmt, ESLint, Prettier, TypeScript, Vite and Tauri --no-bundle. Used the live app instead of the separate opt-in public Rust test.
+
+Rechecked the [introduction](https://codeforces.com/apiHelp), [methods](https://codeforces.com/apiHelp/methods), [objects](https://codeforces.com/apiHelp/objects), [crawler rules](https://codeforces.com/robots.txt) and [terms](https://codeforces.com/terms) on 2026-12-30. The [general](https://codeforces.com/blog/entry/4088) and [AI](https://codeforces.com/blog/entry/133941) round pages remained inaccessible. No round targeted.
+
 ## Phase 5 · Full public submission history
 
 Replaced the 50-row API and snapshot limits with [checked pagination and transactional history sync](ARCHITECTURE.md). Added SQLite v2 coverage tracking, full-history statistics, a coverage line and navigation through all cached submissions. Rechecked the [API introduction](https://codeforces.com/apiHelp), [methods](https://codeforces.com/apiHelp/methods), [objects](https://codeforces.com/apiHelp/objects), [crawler rules](https://codeforces.com/robots.txt) and [terms](https://codeforces.com/terms) on 2026-12-30. [General](https://codeforces.com/blog/entry/4088) and [AI](https://codeforces.com/blog/entry/133941) round pages remained inaccessible. Public reads only.

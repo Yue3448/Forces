@@ -192,9 +192,14 @@ export function Settings({
               "Notebook",
             ])}
             {toggle(
+              "Sync submissions on startup",
+              "syncOnStart",
+              "Check recent public submissions for the active handle. Refresh account checks the full history.",
+            )}
+            {toggle(
               "Download missing catalog",
               "catalog",
-              "After manual account sync. Startup stays offline.",
+              "After manual account sync only.",
             )}
             {row(
               "Problem catalog",

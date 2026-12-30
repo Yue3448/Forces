@@ -47,11 +47,18 @@ type Page = keyof typeof nav;
 const pages = Object.keys(nav) as Page[];
 type Cache = ReturnType<typeof useCache>;
 function App() {
-  const cache = useCache();
+  const [stored, persist, prefError] = useStored<Preferences>(
+    "editor",
+    defaults,
+  );
+  const prefs = { ...defaults, ...stored };
+  const set: Change = (patch) => persist({ ...prefs, ...patch });
+  const cache = useCache(prefs.syncOnStart && !prefError);
   return cache.data ? (
     <Desktop
       key={cache.data.profile?.handle.toLowerCase() ?? ""}
       {...cache}
+      {...{ prefs, set, prefError }}
       data={cache.data}
     />
   ) : (
@@ -65,6 +72,9 @@ function App() {
   );
 }
 function Desktop({
+  prefs,
+  set,
+  prefError,
   data,
   busy,
   error,
@@ -72,7 +82,12 @@ function Desktop({
   connection,
   diagnostics,
   dismiss,
-}: Cache & { data: Snapshot }) {
+}: Cache & {
+  data: Snapshot;
+  prefs: Preferences;
+  set: Change;
+  prefError: boolean;
+}) {
   const user = data.profile,
     scope = user?.handle.toLowerCase() ?? "@guest";
   const [journal, write, failed] = useStored<Journal>("journal." + scope, {});
@@ -86,12 +101,6 @@ function Desktop({
     "last." + scope,
     null,
   );
-  const [stored, persist, prefError] = useStored<Preferences>(
-    "editor",
-    defaults,
-  );
-  const prefs = { ...defaults, ...stored };
-  const set: Change = (patch) => persist({ ...prefs, ...patch });
   const { tracking, project, vault, keys } = prefs;
   const [initial, category] = useState<"General" | "Integrations">("General");
   const [status, report] = useState("");
