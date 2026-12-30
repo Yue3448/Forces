@@ -1,5 +1,17 @@
 # Project status · 2026-12-30
 
+## Phase 3 · Stopped before implementation
+
+The first blocked step is reading a complete problem inside Forces. The [API introduction](https://codeforces.com/apiHelp), [method catalog](https://codeforces.com/apiHelp/methods) and [object definitions](https://codeforces.com/apiHelp/objects) reviewed on 2026-12-30 describe problem metadata and visible submissions. I found no documented statement body, website login exchange or solution submission method. The existing Rust adapter reads only `user.info`, `problemset.problems` and `user.status`. A history entry cannot establish which draft was sent.
+
+The [terms](https://codeforces.com/terms) and [crawler directives](https://codeforces.com/robots.txt) did not establish permission for extraction or embedded submission. Crawler exclusions include login and submission routes. The reader could not open the [general round rules](https://codeforces.com/blog/entry/4088) or [AI rules](https://codeforces.com/blog/entry/133941). No round was targeted.
+
+The [prior experiments](docs/research/POC_RESULTS.md) used synthetic statements, a local Chromium session and a simulated handoff. They left production runner isolation partially verified. Under the requested stop condition, no application changes were made, including independent filter, history or editor work. No website fallback, login, real submission or external inquiry. See [requirements to resume](ROADMAP.md). The requested DESIGN.md was absent from the checkout and available Git history.
+
+**Baseline verification.** ESLint, rustfmt, 2 Vitest tests, 5 Rust tests and 11 Python tests passed. Skipped the opt-in network test and four host runner tests. The production Tauri build with `--no-bundle` passed using the local Arch libraries described below, including TypeScript and Vite checks. The blocked workflow could not be tested end to end or manually.
+
+## Phase 2 · Desktop foundation
+
 **Phase 2 desktop foundation implemented.** The authorized scope covers public reads and local caching. The [Phase 1 results](docs/research/POC_RESULTS.md) and [Phase 0 feasibility decision](docs/research/FEASIBILITY.md) still apply to the broader workflow. See [build instructions](README.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md).
 
 ## Evidence

@@ -27,8 +27,16 @@ The original test plan below defines the broader pass conditions. Partial experi
 
 Implemented public tracking, problem metadata, recent submissions, local persistence and the standalone desktop build. Keep authorization, website interaction, execution and editor work outside this phase.
 
-## Later phases
+## Phase 3 · Core competitive programming workflow
+
+**Blocked at integration review.** The requested workflow requires reading the statement and submitting inside Forces. See the [decision and verification record](PROGRESS.md) and [Phase 1 results](docs/research/POC_RESULTS.md). Resume when the following conditions are met.
+
+1. Establish a permitted way to display complete statements, including formulas, assets and samples. Verify fidelity against authorized problems and document retention limits.
+2. Validate an authorized login and submission path in the target runtime, including session isolation, expiry and logout. Require a reliable receipt to link an explicit attempt to an official ID. An uncertain send must remain unresolved. Any real submission test requires separate explicit approval.
+3. Before enabling local runs, verify the resource and cleanup checks above. Test bundled Monaco workers offline before relying on the editor.
+
+## Later work
 
 - **Deferred practice MVP.** Public catalog, filters, progress, editor, manual cases, gated Python execution, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
-- **Phase 3 — distribution.** Test native packages, migrations, update integrity, privacy and accessibility on supported systems. Publish packages only after explicit release approval.
+- **Distribution.** Test native packages, migrations, update integrity, privacy and accessibility on supported systems. Publish packages only after explicit release approval.
 - **Phase 4 — optional integrations.** Reassess sanctioned reading or submission, signed reads, additional runtimes and WakaTime independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.
