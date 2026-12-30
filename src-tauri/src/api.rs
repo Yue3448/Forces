@@ -201,13 +201,17 @@ impl Api {
         Ok(data.problems)
     }
 
-    pub fn history(&mut self, handle: &str) -> Result<Vec<Submission>> {
+    pub fn history(&mut self, handle: &str, from: usize, count: usize) -> Result<Vec<Submission>> {
         let rows: Vec<Submission> = self.get(
             "user.status",
-            &[("handle", handle), ("from", "1"), ("count", "50")],
+            &[
+                ("handle", handle),
+                ("from", &from.to_string()),
+                ("count", &count.to_string()),
+            ],
             2 * 1024 * 1024,
         )?;
-        if rows.len() > 50 || rows.iter().any(|r| r.id <= 0 || !r.problem.valid()) {
+        if rows.len() > count || rows.iter().any(|r| r.id <= 0 || !r.problem.valid()) {
             return Err(Error::InvalidResponse);
         }
         Ok(rows)

@@ -1,5 +1,13 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Full public submission history
+
+Replaced the 50-row API and snapshot limits with [checked pagination and transactional history sync](ARCHITECTURE.md). Added SQLite v2 coverage tracking, full-history statistics, a coverage line and navigation through all cached submissions. Rechecked the [API introduction](https://codeforces.com/apiHelp), [methods](https://codeforces.com/apiHelp/methods), [objects](https://codeforces.com/apiHelp/objects), [crawler rules](https://codeforces.com/robots.txt) and [terms](https://codeforces.com/terms) on 2026-12-30. [General](https://codeforces.com/blog/entry/4088) and [AI](https://codeforces.com/blog/entry/133941) round pages remained inaccessible. Public reads only.
+
+**Verification.** The native Niri/Wayland release migrated the existing partial cache. Two manual refreshes returned Sync OK with identical counts. Checked Analytics, the second Submissions page and the oldest submission. A separate public user.status read with a different count confirmed the total, unique IDs, oldest ID, accepted attempts and distinct solves. The active profile fit one API page. Synthetic tests exercised multiple pages, exact boundaries, interrupted reads, moving history, migration, deduplication and older solves. Passed 11 offline Rust and 11 Vitest tests, rustfmt, Clippy, ESLint, Prettier, TypeScript, Vite and the optimized Tauri --no-bundle build. The separate opt-in Rust network test was skipped in favor of desktop verification.
+
+**Limits.** Only public observations are available. Each manual refresh scans the full history and can take longer on large profiles. Missing observations are retained. The API offers no atomic snapshot. A detected shift requires a fresh manual scan. Existing rolling chart windows remain unchanged.
+
 ## Phase 5 · Public sync reliability
 
 [Investigation and limits](docs/CONNECTIVITY.md). The old 8 s connect deadline was shorter than an observed 16.1 s TLS setup interval on the desktop history path. A controlled 10 s resolver delay also reproduced Offline. The prior error mapping discarded the exact cause of the original incident. Public reads now share a native client, allow 20 s to connect and 60 s per request, and retry selected transient failures once through the existing scheduler. Added Sync all, a last-operation indicator, dismissible cache-aware errors and sanitized diagnostics under Settings → Integrations. No change to public access scope or TLS verification.

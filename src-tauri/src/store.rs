@@ -7,6 +7,7 @@ pub struct Snapshot {
     profile: Option<Profile>,
     profile_at: Option<i64>,
     history_at: Option<i64>,
+    history_complete: bool,
     catalog_at: Option<i64>,
     total: i64,
     problems: Vec<Problem>,
@@ -33,8 +34,12 @@ impl Store {
         db.execute_batch("PRAGMA locking_mode=EXCLUSIVE; PRAGMA foreign_keys=ON;")?;
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
         match tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? {
-            0 => tx.execute_batch(include_str!("../migrations/001.sql"))?,
-            1 => {}
+            0 => tx.execute_batch(concat!(
+                include_str!("../migrations/001.sql"),
+                include_str!("../migrations/002.sql")
+            ))?,
+            1 => tx.execute_batch(include_str!("../migrations/002.sql"))?,
+            2 => {}
             _ => return Err(Error::Storage),
         }
         tx.commit()?;
@@ -63,12 +68,12 @@ impl Store {
     }
 
     pub fn snapshot(&self) -> Result<Snapshot> {
-        let (data, profile_at, history_at, catalog_at, total): (Option<String>, _, _, _, _) =
+        let (data, profile_at, history_at, history_complete, catalog_at, total): (Option<String>, _, _, _, _, _) =
             self.0.query_row(
-                "SELECT profile,fetched,history_at,catalog_at,(SELECT count(*) FROM problems)
+                "SELECT profile,fetched,history_at,coalesce(history_complete,0),catalog_at,(SELECT count(*) FROM problems)
              FROM settings LEFT JOIN profiles ON handle=active",
                 [],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?,r.get(5)?)),
             )?;
         let mut query = self
             .0
@@ -79,7 +84,7 @@ impl Store {
             .collect::<Result<_>>()?;
         let mut history = self.0.prepare(
             "SELECT submission,observed FROM submissions
-            WHERE handle=(SELECT active FROM settings) ORDER BY id DESC LIMIT 50",
+            WHERE handle=(SELECT active FROM settings) ORDER BY id DESC",
         )?;
         let submissions = history
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -95,6 +100,7 @@ impl Store {
             profile: data.map(parse).transpose()?,
             profile_at,
             history_at,
+            history_complete,
             catalog_at,
             total,
             problems,
@@ -123,7 +129,7 @@ impl Store {
             )?;
         }
         tx.execute(
-            "UPDATE profiles SET history_at=? WHERE handle=?",
+            "UPDATE profiles SET history_at=?, history_complete=1 WHERE handle=?",
             params![now, handle],
         )?;
         tx.commit()?;
@@ -186,6 +192,37 @@ mod persistence {
         assert_eq!(store.snapshot().unwrap().total, 0);
         assert_eq!(store.next_request().unwrap(), 100);
         assert!(encode(&snapshot.problems[50]).unwrap().contains("graphs"));
+    }
+
+    #[test]
+    fn upgrade_keeps_partial_history_until_complete_refresh() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(include_str!("../migrations/001.sql"))
+            .unwrap();
+        db.execute_batch(
+            r#"INSERT INTO profiles VALUES('Example','{"handle":"Example"}',1,2);
+            UPDATE settings SET active='Example';"#,
+        )
+        .unwrap();
+        let mut store = Store::init(db).unwrap();
+        let old = store.snapshot().unwrap();
+        assert_eq!(old.history_at, Some(2));
+        assert!(!old.history_complete);
+        let rows: Vec<Submission> = (1..=101)
+            .map(|id| {
+                serde_json::from_value(serde_json::json!({
+            "id":id,"creationTimeSeconds":id,"testset":"TESTS","programmingLanguage":"Example",
+            "problem":{"name":"Sample","index":"B"}
+        })).unwrap()
+            })
+            .collect();
+        store.history("Example", &rows, 3).unwrap();
+        store.history("Example", &rows, 4).unwrap();
+        let all = store.snapshot().unwrap();
+        assert!(all.history_complete);
+        assert_eq!(all.history_at, Some(4));
+        assert_eq!(all.submissions.len(), 101);
+        assert_eq!(all.submissions[100].submission.id, 1);
     }
 
     #[test]

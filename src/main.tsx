@@ -283,8 +283,11 @@ function Desktop({
   );
   const coverage = (
     <p>
-      Codeforces · {data.submissions.length} recent observations (50 max) ·
-      History checked {date(data.history_at)}. Gaps and rejudges are possible.
+      Codeforces · {data.submissions.length.toLocaleString()} cached submissions
+      · {stats.solved.size.toLocaleString()} distinct solves ·{" "}
+      {data.history_complete
+        ? "Full public history checked " + date(data.history_at)
+        : "Refresh account to load full history."}
     </p>
   );
   return (
@@ -414,8 +417,8 @@ function Desktop({
                 <section className="welcome">
                   <h2>Track a public handle</h2>
                   <p>
-                    Load your Codeforces profile and recent submissions for
-                    offline browsing. No sign-in required. Local work is
+                    Load your Codeforces profile and public submission history
+                    for offline browsing. No sign-in required. Local work is
                     separate for each handle and guest.
                   </p>
                   <form
@@ -607,7 +610,7 @@ function Desktop({
                   ? data.total.toLocaleString() +
                     " problems · Updated " +
                     date(data.catalog_at) +
-                    " · Solves reflect up to 50 observations."
+                    " · Solves reflect cached submissions."
                   : "Local drafts, notes and learning marks · Filter by Revision to review your queue."}
               </p>
               {isCatalog && !data.total ? (

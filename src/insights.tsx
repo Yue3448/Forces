@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { codeforcesLanguage } from "./integrations";
 import {
   problemId,
@@ -35,6 +36,10 @@ export function History({
   open: (p: Problem) => void;
   short?: boolean;
 }) {
+  const [page, setPage] = useState(0);
+  const size = 50;
+  const pages = Math.ceil(data.submissions.length / size);
+  const current = Math.min(page, pages - 1);
   if (!data.submissions.length)
     return (
       <p>
@@ -44,60 +49,89 @@ export function History({
       </p>
     );
   return (
-    <table>
-      <thead>
-        <tr>
-          {!short && <th>Submission</th>}
-          <th>Problem</th>
-          <th>Codeforces verdict</th>
-          {short && <th>Date</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {data.submissions
-          .slice(0, short ? 5 : 50)
-          .map(({ submission: s, observed }) => (
-            <tr key={s.id}>
-              {!short && (
-                <td>
-                  #{s.id}
-                  <p>{date(s.creationTimeSeconds * 1000)}</p>
-                </td>
-              )}
-              <td>
-                <button className="link" onClick={() => open(s.problem)}>
-                  <code>{problemId(s.problem)}</code>
-                  {s.problem.name}
-                </button>
+    <>
+      {!short && pages > 1 && (
+        <div className="row">
+          <button disabled={!current} onClick={() => setPage(0)}>
+            Newest
+          </button>
+          <button disabled={!current} onClick={() => setPage(current - 1)}>
+            Previous
+          </button>
+          <span>
+            Page {current + 1} of {pages}
+          </span>
+          <button
+            disabled={current === pages - 1}
+            onClick={() => setPage(current + 1)}
+          >
+            Next
+          </button>
+          <button
+            disabled={current === pages - 1}
+            onClick={() => setPage(pages - 1)}
+          >
+            Oldest
+          </button>
+        </div>
+      )}
+      <table>
+        <thead>
+          <tr>
+            {!short && <th>Submission</th>}
+            <th>Problem</th>
+            <th>Codeforces verdict</th>
+            {short && <th>Date</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {data.submissions
+            .slice(short ? 0 : current * size, short ? 5 : (current + 1) * size)
+            .map(({ submission: s, observed }) => (
+              <tr key={s.id}>
                 {!short && (
-                  <p>
-                    {s.programmingLanguage}
-                    {codeforcesLanguage(s.programmingLanguage) === "Kotlin"
-                      ? " · .kt"
-                      : codeforcesLanguage(s.programmingLanguage) === "Python"
-                        ? " · .py"
-                        : ""}
-                  </p>
+                  <td>
+                    #{s.id}
+                    <p>{date(s.creationTimeSeconds * 1000)}</p>
+                  </td>
                 )}
-              </td>
-              <td>
-                <Verdict s={s} />
-                {!short && <p>Seen {date(observed)}</p>}
-              </td>
-              {short && (
                 <td>
-                  <small>
-                    {new Date(s.creationTimeSeconds * 1000).toLocaleDateString(
-                      undefined,
-                      { month: "short", day: "numeric" },
-                    )}
-                  </small>
+                  <button className="link" onClick={() => open(s.problem)}>
+                    <code>{problemId(s.problem)}</code>
+                    {s.problem.name}
+                  </button>
+                  {!short && (
+                    <p>
+                      {s.programmingLanguage}
+                      {codeforcesLanguage(s.programmingLanguage) === "Kotlin"
+                        ? " · .kt"
+                        : codeforcesLanguage(s.programmingLanguage) === "Python"
+                          ? " · .py"
+                          : ""}
+                    </p>
+                  )}
                 </td>
-              )}
-            </tr>
-          ))}
-      </tbody>
-    </table>
+                <td>
+                  <Verdict s={s} />
+                  {!short && <p>Seen {date(observed)}</p>}
+                </td>
+                {short && (
+                  <td>
+                    <small>
+                      {new Date(
+                        s.creationTimeSeconds * 1000,
+                      ).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </small>
+                  </td>
+                )}
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 export function Bars({ rows }: { rows: [string, number][] }) {
@@ -192,7 +226,7 @@ export function Analytics({ stats: s }: { stats: Stats }) {
             n,
           ])}
         />
-        <p>First observed acceptance per problem in this sample.</p>
+        <p>First observed acceptance per problem across cached history.</p>
       </section>
       <section>
         <h2>Submission trends</h2>

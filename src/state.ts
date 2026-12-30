@@ -27,6 +27,7 @@ export type Snapshot = {
   profile_at: number | null;
   catalog_at: number | null;
   history_at: number | null;
+  history_complete: boolean;
   problems: Problem[];
   total: number;
   submissions: { submission: Submission; observed: number }[];
@@ -59,6 +60,10 @@ const errors = new Map([
   ["Unavailable", "Codeforces is unavailable. Try again later."],
   ["Busy", "A refresh is already running."],
   ["InvalidResponse", "Unexpected response from Codeforces."],
+  [
+    "HistoryChanged",
+    "Submission history changed during sync. Refresh again to finish loading all pages.",
+  ],
   ["Storage", "Could not access local storage."],
 ]);
 export function message(error: unknown) {
@@ -137,7 +142,7 @@ export function useCache() {
           ? "Clearing catalog…"
           : action === "Catalog"
             ? "Updating problemset…"
-            : "Updating profile and history…",
+            : "Syncing public history…",
     );
     const remote = action !== "Cache" && action !== "Clear";
 

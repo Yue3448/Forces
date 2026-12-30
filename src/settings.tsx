@@ -301,8 +301,9 @@ export function Settings({
               diagnostics,
             )}
             <p>
-              Sync all refreshes the profile, recent submissions and problemset.
-              HTTPS uses system trust and the app’s proxy environment.
+              Sync all refreshes the profile, full public history and
+              problemset. HTTPS uses system trust and the app’s proxy
+              environment.
             </p>
             <h2>WakaTime</h2>
             {row(
@@ -433,7 +434,7 @@ export function Settings({
             <h2>Known limitations</h2>
             <p>
               Manual statements and submissions. Codeforces alone judges
-              solutions. History covers up to 50 observations. Syntax
+              solutions. History covers publicly visible submissions. Syntax
               highlighting only, without language servers.
             </p>
             <h2>Diagnostics</h2>

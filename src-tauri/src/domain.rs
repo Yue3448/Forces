@@ -60,6 +60,7 @@ pub enum Error {
     },
     Restricted,
     InvalidResponse,
+    HistoryChanged,
     Throttled,
     Storage,
     Busy,

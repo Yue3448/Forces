@@ -28,6 +28,7 @@ function stats(...submissions: Snapshot["submissions"]) {
       profile: null,
       profile_at: null,
       history_at: null,
+      history_complete: false,
       catalog_at: null,
     },
     day(now),
@@ -66,4 +67,18 @@ test("empty sample and ambiguous display IDs", () => {
   expect(keyOf(problem)).not.toBe(
     keyOf({ ...problem, contestId: 12, index: "3A" }),
   );
+});
+
+test("older solves count across pages and prevent repeat accepts from inflating recent trends", () => {
+  const oldest = observation(1, 400, "OK");
+  const other = observation(2, 300, "OK");
+  other.submission.problem = { ...problem, index: "B" };
+  const s = stats(
+    ...Array.from({ length: 50 }, (_, i) => observation(52 - i, 0, "OK")),
+    other,
+    oldest,
+  );
+  expect([s.ok, s.judged, s.solved.size, s.days.size]).toEqual([52, 52, 2, 3]);
+  expect(s.weeks).toEqual([0, 0, 0, 0, 0, 0]);
+  expect(s.topics).toEqual([["math", 51]]);
 });
