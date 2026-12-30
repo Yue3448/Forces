@@ -1,0 +1,37 @@
+# Provisional architecture
+
+All decisions below await validation. Start from the [Phase 0 decision](docs/research/FEASIBILITY.md). Codeforces remains the sole authority for remote judging. Forces is a local desktop client without a hosted intermediary.
+
+## Components and trust boundaries
+
+|Boundary|Responsibilities|Prohibited coupling|
+|---|---|---|
+|Bundled React, TypeScript, Tailwind, shadcn/ui and Monaco|Render typed data and escaped text, edit files, request explicit actions, show coverage and stale states|No credentials, arbitrary HTML, shell, direct SQL or arbitrary network proxy|
+|Tauri 2 Rust core|Validate window identity and parameters, own file grants, schedule requests, reconcile attempts, publish bounded events|No general-purpose privileged command exposed to pages|
+|Public Codeforces adapter|Fixed HTTPS methods, schema decoding, redacted diagnostics and backpressure|No website cookies, no submission POST|
+|Local repositories|SQLite migrations and queries, user-selected files for source and cases|No secret or raw remote HTML storage|
+|Runner supervisor|Explicit isolated build and execution jobs, bounded pipes, cancellation and cleanup|No access to app data, network or credentials|
+|Official page handoff|Validated external links and manual return. Future embedded adapter isolated behind a disabled capability|No session copying, automatic actions or assumption of receipt|
+|Optional services|Later signed reads via native keyring and separately consented WakaTime helper|No dependency of public browsing on either service|
+
+UI requests should express intent, such as listing problems with bounded filters, saving a granted draft or refreshing an observed submission. Return structured states such as offline, stale, access denied, unresolved and unsupported. A website change must leave public sync, drafts and local checks usable. Keep remote content out of the trusted renderer even if an embedded window becomes viable.
+
+## Local data and synchronization
+
+All intervals are provisional defaults to tune from measurements.
+
+|SQLite records|Identity and update strategy|
+|---|---|
+|Catalog, statistics and contest summaries|Scope by origin, set, locale, contest ID and string index. Stage full catalog every 24 h when active and atomically swap after validating. Refresh visible schedule roughly hourly, nearer an event only on demand.|
+|Tracked profiles and rating events|Local UUID, canonical handle, optional aliases and rating event by contest. Refresh active profile after 30 min and rating history after 6 h or on explicit request. Never silently merge renamed handles.|
+|Visible submissions and party associations|Origin, visibility scope and ID, with account associations for teams. Store judging facts and observation time. Derive progress by problem and participation mode, count qualifying OK once and separate provisional results.|
+|Local attempt ledger and settings|Local UUID, revision digest, target, state, optional linked ID, selected runtime and preferences. Keep separate from discardable caches. No automatic resend.|
+|Sync metadata|Last successful read, newest seen ID, oldest covered boundary, incomplete ranges, schema version and backoff. No signed queries. |
+
+1. Read local data immediately and display freshness. Coalesce identical requests by method, normalized filters, locale and access scope. Enforce one shared [API scheduler](docs/research/CODEFORCES_API.md). Repeated refresh clicks join existing work. No polling inactive profiles.
+2. On foreground refresh, read recent history if older than five minutes. Start with 50 rows, repeat with overlap until a previously covered range is reached. For backfill, use one-based offsets with overlap and deduplicate by ID. Recheck the head after paging because insertions move offsets. Record gaps on interruption. Revisit unresolved IDs, periodically reconcile older pages on demand and never delete a result solely because it disappeared. [Pending submissions](docs/research/SUBMISSION_WORKFLOW.md) get priority.
+3. For transient read failures use exponential delay starting at 5 s with jitter and a 5 min cap, respecting longer Retry-After and the global minimum. After repeated failures pause until user refresh or connectivity change. Throttling cools down all reads. Validation errors, access denials and challenges stop the affected operation. Preserve last good data and avoid charging background retries to a disconnected user.
+4. Offline, support cached browsing, drafts and validated local tools. Never queue a submission. Reconnect gradually, prioritizing visible data. Offer per-profile removal and separate cache purge.
+5. Version migrations, test upgrades on copies, back up durable records before change and migrate transactionally. On failed [integrity checks](https://sqlite.org/pragma.html), close the database, quarantine it and related sidecars privately, rebuild disposable records and restore durable state only from verified backups. On unknown schema open read-only or stop. Never overwrite source files. If attempt history is lost, require manual review before any new handoff.
+
+See [security boundaries](docs/research/SECURITY.md) and [Linux deployment](docs/research/LINUX_COMPATIBILITY.md).

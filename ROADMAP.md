@@ -1,0 +1,21 @@
+# Provisional roadmap
+
+Phase 0 is complete. Further work requires explicit direction. These are decision gates, not implementation commitments.
+
+## Phase 1 · Small experiments
+
+|Priority and assumption|Smallest test|Pass condition and consequence of failure|
+|---|---|---|
+|1. Codeforces permits the desired interaction|Prepare a precise inquiry about interactive embedding, automated submission separately, reading, transformation, asset retention, rates and attribution. Send only with authorization.|Record explicit scope or published guidance. Without adequate permission keep website automation off and use ordinary browser links.|
+|2. Reliable receipt reconciliation|Use synthetic API pages with simultaneous attempts, missing IDs, delayed verdicts, PRETESTS, team submissions, rejudges, throttling and restarts.|Zero false links or duplicate sends. Ambiguity stays visible. Otherwise require manual ID review only.|
+|3. Isolation works on stock Linux|Run a disposable supervisor prototype against harmless bounded resource and denied-access fixtures on Arch and Ubuntu. Simulate cancellation and supervisor failure.|No host secret, network or orphan access. Enforced memory, output and process bounds. Disable Run on failing systems.|
+|4. Editor works in release packages|Build a disposable Tauri window with a bundled Monaco worker, no development server. Test offline launch, input and worker responses on both display stacks.|Clean install and launch without Node. Narrow supported versions if necessary.|
+|5. Webview can be isolated|With synthetic origins test cookie persistence, profile switching, native command denial, redirects and logout after crash. Only after permission consider a user-operated official page.|No cross-context state or IPC access. If challenges or isolation fail, stay with browser. No real submission without separate explicit authorization.|
+|6. Native reading preserves meaning|Use synthetic multilingual tables, diagrams, formulas, blank sample lines, interaction protocols and hostile markup offline. Compare typed output to fixtures.|Exact sample bytes under documented normalization, no execution or unexpected requests, explicit fallback on missing content. Live retrieval remains permission-gated.|
+|7. Sync stays within limits|Test the queue with a fake clock and concurrent reads, then a small permitted anonymous read if needed.|Spacing, deduplication, offline recovery and stale indicators survive failures. Avoid production stress testing.|
+
+## Later phases
+
+- **Phase 2 — practice MVP.** Public catalog, filters, progress, editor, manual cases, gated Python execution, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
+- **Phase 3 — distribution.** Test native packages, migrations, update integrity, privacy and accessibility on supported systems. Publish packages only after explicit release approval.
+- **Phase 4 — optional integrations.** Reassess sanctioned reading or submission, signed reads, additional runtimes and WakaTime independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.
