@@ -39,8 +39,12 @@ Implemented public tracking, problem metadata, recent submissions, local persist
 
 Explicitly authorized the public-data interface, personal learning tools and local text workspace independently of Phase 3. See [design](DESIGN.md) and [verification](PROGRESS.md). The Phase 3 gates still apply.
 
+## Phase 5 · Integrations, settings and extensibility
+
+The authorized [Phase 5 scope](docs/PHASE5.md) includes settings, WakaTime, bundled editor integrations and bounded local tests for personal drafts. Distribution, broader runtime compatibility and Phase 3 website gates remain open. See [checks and limits](PROGRESS.md).
+
 ## Later work
 
-- **Deferred practice MVP.** Full statement support, advanced editor, executable cases, gated Python execution, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
+- **Deferred practice MVP.** Full statement support, advanced language services, broader sandbox validation, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
 - **Distribution.** Test native packages, migrations, update integrity, privacy and accessibility on supported systems. Publish packages only after explicit release approval.
-- **Optional integrations.** Reassess sanctioned reading or submission, signed reads, additional runtimes and WakaTime independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.
+- **Optional integrations.** Reassess sanctioned reading or submission, signed reads, and additional runtimes independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.

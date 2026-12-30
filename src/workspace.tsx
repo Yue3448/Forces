@@ -1,10 +1,20 @@
-import { useState } from "react";
+import { lazy, Suspense, useRef } from "react";
+const Editor = lazy(() => import("./editor"));
+import {
+  events,
+  helper,
+  tools,
+  type Preferences,
+  type Change,
+  type Language,
+} from "./integrations";
+import { useState, useEffect } from "react";
 import { Bookmark, Maximize2, Minimize2, Repeat2 } from "lucide-react";
-import { keyOf, useStored, type Entry } from "./practice";
+import { keyOf, type Entry } from "./practice";
 import { problemId, type Problem, type Snapshot } from "./state";
 import { Verdict } from "./insights";
 
-export type Save = (p: Problem, patch: Partial<Entry>) => void;
+export type Save = (p: Problem, patch: Partial<Entry>) => boolean;
 export function Star({ entry, save }: { entry: Entry; save: Save }) {
   return (
     <button
@@ -19,30 +29,90 @@ export function Star({ entry, save }: { entry: Entry; save: Save }) {
 }
 export function Workspace({
   entry: e,
+  prefs,
+  set,
+  scope,
   save,
   data,
   focus,
   toggle,
 }: {
   entry: Entry;
+  prefs: Preferences;
+  set: Change;
+  scope: string;
   save: Save;
   data: Snapshot;
   focus: boolean;
   toggle: () => void;
 }) {
   const p = e.problem;
-  const [prefs, set, error] = useStored("editor", {
-    size: 15,
-    width: 42,
-    wrap: false,
-    font: "monospace",
-  });
+  const selectAll = useRef<() => void>(() => {});
+  const language = e.language ?? (e.draft ? "Python" : prefs.language);
+  const file = Array.from(scope + keyOf(p))
+    .reduce(
+      (h, c) =>
+        BigInt.asUintN(64, (h ^ BigInt(c.codePointAt(0)!)) * 1099511628211n),
+      14695981039346656037n,
+    )
+    .toString(16)
+    .padStart(16, "0");
+  const info = { file, language };
+  const id = keyOf(p);
+  useEffect(() => events.emit("problem", { id }), [id]);
+  const [running, run] = useState(false);
+  const [result, display] = useState<{
+    status: string;
+    output: string;
+    error: string;
+    source?: string;
+    input?: string;
+    language: Language;
+  }>();
+  const [saved, mark] = useState(false);
+  function persist(text: string, explicit: boolean) {
+    if (!explicit) events.emit("modified", info);
+    const ok = save(p, { draft: text, language });
+    if (ok) events.emit("saved", { ...info, explicit });
+    mark(explicit && ok);
+  }
+  async function execute() {
+    run(true);
+    const snapshot = { language, source: e.draft, input: e.input };
+    try {
+      const r = await helper<{ status: string; output: string; error: string }>(
+        "runner",
+        {
+          action: "run",
+          ...tools(prefs),
+          target: prefs.target,
+          warnings: prefs.warnings,
+          seconds: prefs.seconds,
+          language,
+          source: e.draft ?? "",
+          input: e.input ?? "",
+        },
+      );
+      events.emit("tested", { ...info, status: r.status });
+      display({ ...snapshot, ...r });
+    } catch {
+      display({
+        ...snapshot,
+        status: "Run unavailable",
+        error:
+          "Check systemd, bubblewrap, language paths and the 64 KiB source + input limit.",
+        output: "",
+      });
+    } finally {
+      run(false);
+    }
+  }
   const [tab, select] = useState("Statement");
   const history = data.submissions.filter(
     (r) => keyOf(r.submission.problem) === keyOf(p),
   );
   function field(
-    name: "statement" | "notes" | "expected" | "actual" | "draft",
+    name: "statement" | "notes" | "expected" | "actual" | "input",
     label: string,
   ) {
     return (
@@ -83,13 +153,13 @@ export function Workspace({
             <option>Independent</option>
             <option>Assisted</option>
           </select>
-          <button onClick={toggle} title="Ctrl+Shift+F">
+          <button onClick={toggle} title={prefs.keys.Focus}>
             {focus ? <Minimize2 /> : <Maximize2 />}
             {focus ? "Exit focus" : "Focus"}
           </button>
         </div>
       </div>
-      {error && <p role="alert">Editor preferences could not be saved.</p>}
+
       <div className="split">
         {!focus && (
           <>
@@ -169,72 +239,94 @@ export function Workspace({
         )}
         <section className="editor">
           <div className="row">
-            <b>Draft</b>
             <select
-              aria-label="Editor typeface"
-              value={prefs.font}
-              onChange={(ev) => set({ ...prefs, font: ev.target.value })}
+              aria-label="Draft language"
+              value={language}
+              onChange={(ev) => {
+                mark(false);
+                save(p, { language: ev.target.value as Language });
+              }}
             >
-              <option>monospace</option>
-              <option>sans-serif</option>
-            </select>
-            <select
-              aria-label="Editor size"
-              value={prefs.size}
-              onChange={(ev) => set({ ...prefs, size: +ev.target.value })}
-            >
-              {[12, 14, 15, 16, 18, 20, 24].map((n) => (
-                <option key={n} value={n}>
-                  {n}px
-                </option>
-              ))}
+              <option value="Python">Python · .py</option>
+              <option value="Kotlin">Kotlin · .kt</option>
             </select>
             <button
+              id="saveDraft"
+              title={prefs.keys.Save}
+              onClick={() => persist(e.draft ?? "", true)}
+            >
+              {saved ? "Saved" : "Save"}
+            </button>
+            <button
               aria-pressed={prefs.wrap}
-              onClick={() => set({ ...prefs, wrap: !prefs.wrap })}
+              onClick={() => set({ wrap: !prefs.wrap })}
             >
               Wrap
             </button>
             <button
               onClick={() => {
-                const draft =
-                  document.querySelector<HTMLTextAreaElement>(
-                    ".source textarea",
-                  )!;
-                draft.focus();
-                draft.select();
+                selectAll.current();
               }}
             >
               Select draft · Ctrl+C
             </button>
           </div>
-          <div
-            className="source"
-            style={{
-              fontSize: prefs.size,
-              fontFamily: prefs.font,
-              whiteSpace: prefs.wrap ? "pre-wrap" : "pre",
-            }}
-          >
-            {field("draft", "Write a local draft…")}
-          </div>
+          <Suspense fallback={<p>Loading editor…</p>}>
+            <Editor
+              selectAll={selectAll}
+              info={info}
+              prefs={prefs}
+              value={e.draft ?? ""}
+              change={(text) => persist(text, false)}
+            />
+          </Suspense>
           <details>
             <summary>
-              Local test · compare output{" "}
+              Local test{" "}
               {e.expected && e.actual
                 ? e.expected === e.actual
-                  ? "· Match"
-                  : "· Mismatch"
+                  ? "· Pasted match"
+                  : "· Pasted mismatch"
                 : ""}
             </summary>
             <div className="outputs">
+              {field("input", "Standard input")}
               {field("expected", "Expected output")}
-              {field("actual", "Actual output")}
+              {field("actual", "Pasted output")}
             </div>
-            <small>Exact text comparison only. Code is never run.</small>
+            <div className="row">
+              <button
+                className="primary"
+                disabled={running || !e.draft}
+                onClick={execute}
+              >
+                {running ? "Running…" : "Run locally"}
+              </button>
+              <small>Own code only · Exact comparison · {prefs.seconds}s</small>
+            </div>
+            {!running && result && (
+              <div role="status">
+                <b>{result.status}</b>{" "}
+                {result.source !== e.draft ||
+                result.input !== e.input ||
+                result.language !== language
+                  ? "· Previous draft or input"
+                  : result.status === "exit 0" && e.expected
+                    ? e.expected === result.output
+                      ? "· Local match"
+                      : "· Local mismatch"
+                    : ""}
+                <pre>{result.output}</pre>
+                <pre className="stderr">{result.error}</pre>
+              </div>
+            )}
           </details>
           <div className="line">
-            <small>Submit on Codeforces manually · History is unlinked</small>
+            <small>
+              Codeforces · choose{" "}
+              {language === "Python" ? "Python 3" : "Kotlin"} manually · History
+              is unlinked
+            </small>
             {history[0] && (
               <button
                 onClick={() => {

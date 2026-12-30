@@ -39,6 +39,52 @@ async fn synchronize(db: State<'_, Database>, request: sync::Refresh) -> Result<
     worker(db, move |s| sync::refresh(s, request)).await
 }
 
+#[tauri::command]
+async fn clear_catalog(db: State<'_, Database>) -> Result<()> {
+    worker(db, Store::clear_catalog).await
+}
+
+use serde_json::Value;
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+static RUN: Mutex<()> = Mutex::new(());
+#[tauri::command]
+async fn helper(service: String, request: Value) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let script = match service.as_str() {
+            "runner" => include_str!("../runner.py"),
+            "waka" => include_str!("../waka.py"),
+            _ => return Err(Error::Unavailable),
+        };
+        let _slot = if service == "runner" && request["action"] != "discover" {
+            Some(RUN.try_lock().map_err(|_| Error::Busy)?)
+        } else {
+            None
+        };
+        let input = serde_json::to_vec(&request).map_err(|_| Error::InvalidResponse)?;
+        if input.len() > 512 * 1024 {
+            return Err(Error::Unavailable);
+        }
+        let mut child = Command::new("/usr/bin/python3")
+            .args(["-ISB", "-c", script])
+            .current_dir("/")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| Error::Unavailable)?;
+        let sent = child.stdin.take().unwrap().write_all(&input);
+        let output = child.wait_with_output().map_err(|_| Error::Unavailable)?;
+        if sent.is_err() || !output.status.success() {
+            return Err(Error::Unavailable);
+        }
+        serde_json::from_slice(&output.stdout).map_err(|_| Error::InvalidResponse)
+    })
+    .await
+    .map_err(|_| Error::Unavailable)?
+}
+
 fn main() {
     let result = tauri::Builder::default()
         .setup(|app| {
@@ -54,7 +100,12 @@ fn main() {
             app.manage(Arc::new(Mutex::new(store)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![snapshot, synchronize])
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            synchronize,
+            clear_catalog,
+            helper
+        ])
         .run(tauri::generate_context!());
     if result.is_err() {
         eprintln!("Forces could not start. Check desktop and data directory access.");

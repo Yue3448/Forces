@@ -1,3 +1,4 @@
+import { events } from "./integrations";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 
@@ -73,7 +74,10 @@ export function useCache() {
       .catch((e) => setError(message(e)))
       .finally(() => setBusy(""));
   }, []);
-  async function update(action: "Cache" | { Account: string } | "Catalog") {
+  async function update(
+    action: "Cache" | { Account: string } | "Catalog" | "Clear",
+    download = true,
+  ) {
     if (busy) return;
     setError("");
     setBusy(
@@ -84,13 +88,38 @@ export function useCache() {
           : "Updating profile and history…",
     );
     try {
+      if (action === "Clear") {
+        await invoke("clear_catalog");
+        await load();
+        return true;
+      }
       if (action === "Cache") {
         await load();
         return;
       }
       await invoke("synchronize", { request: action });
       const next = await load();
-      if (action !== "Catalog" && !next.catalog_at) {
+      if (action !== "Catalog") {
+        const old = new Map(
+          data?.submissions.map((r) => [r.submission.id, r.submission]),
+        );
+        for (const {
+          submission: { id, verdict, testset, programmingLanguage },
+        } of next.submissions) {
+          const prev = old.get(id);
+          if (
+            verdict &&
+            (prev?.verdict !== verdict || prev?.testset !== testset)
+          )
+            events.emit("verdict", {
+              id,
+              verdict,
+              testset,
+              programmingLanguage,
+            });
+        }
+      }
+      if (download && action !== "Catalog" && !next.catalog_at) {
         setBusy("Downloading problemset…");
         await invoke("synchronize", { request: "Catalog" });
         await load();

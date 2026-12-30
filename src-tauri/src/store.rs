@@ -54,6 +54,14 @@ impl Store {
         Ok(())
     }
 
+    pub fn clear_catalog(&mut self) -> Result<()> {
+        let tx = self.0.transaction()?;
+        tx.execute("DELETE FROM problems", [])?;
+        tx.execute("UPDATE settings SET catalog_at=NULL", [])?;
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn snapshot(&self) -> Result<Snapshot> {
         let (data, profile_at, history_at, catalog_at, total): (Option<String>, _, _, _, _) =
             self.0.query_row(
@@ -173,6 +181,10 @@ mod persistence {
         store.catalog(&rows, 1).unwrap();
         let snapshot = store.snapshot().unwrap();
         assert_eq!(snapshot.problems.len(), 51);
+        store.defer(100).unwrap();
+        store.clear_catalog().unwrap();
+        assert_eq!(store.snapshot().unwrap().total, 0);
+        assert_eq!(store.next_request().unwrap(), 100);
         assert!(encode(&snapshot.problems[50]).unwrap().contains("graphs"));
     }
 

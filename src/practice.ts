@@ -10,6 +10,8 @@ export type Entry = {
   mark?: string;
   notes?: string;
   draft?: string;
+  input?: string;
+  language?: import("./integrations").Language;
   statement?: string;
   expected?: string;
   actual?: string;
@@ -33,8 +35,10 @@ export function useStored<T>(key: string, fallback: T) {
     try {
       localStorage.setItem("forces.4." + key, JSON.stringify(value));
       set({ value, error: false });
+      return true;
     } catch {
       set({ value, error: true });
+      return false;
     }
   }
   return [record.value, save, record.error] as const;

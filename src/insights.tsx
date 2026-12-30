@@ -1,3 +1,4 @@
+import { codeforcesLanguage } from "./integrations";
 import {
   problemId,
   type Problem,
@@ -68,7 +69,16 @@ export function History({
                   <code>{problemId(s.problem)}</code>
                   {s.problem.name}
                 </button>
-                {!short && <p>{s.programmingLanguage}</p>}
+                {!short && (
+                  <p>
+                    {s.programmingLanguage}
+                    {codeforcesLanguage(s.programmingLanguage) === "Kotlin"
+                      ? " · .kt"
+                      : codeforcesLanguage(s.programmingLanguage) === "Python"
+                        ? " · .py"
+                        : ""}
+                  </p>
+                )}
               </td>
               <td>
                 <Verdict s={s} />

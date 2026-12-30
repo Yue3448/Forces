@@ -35,10 +35,11 @@ Use semantic custom properties from src/style.css. The initial dark palette draw
 |Keys|Action|
 |---|---|
 |Ctrl K, arrows, Enter, Escape|Find, choose or dismiss a command|
-|Alt 1–6|Home, Problemset, Workspace, Submissions, Analytics, Notebook|
+|Alt 1–7|Home, Problemset, Workspace, Submissions, Analytics, Notebook, Settings|
 |/ then Down|Search in Problemset or Notebook and focus the first match|
 |Up, Down, Enter on problem titles|Move between rows and open a problem|
 |Left, Right on the separator|Resize the statement in two percentage point steps|
+|Ctrl S|Explicitly save the draft|
 |Ctrl Shift F, Escape|Toggle or leave Focus Mode|
 
 ## Data and interpretation
@@ -46,3 +47,8 @@ Use semantic custom properties from src/style.css. The initial dark palette draw
 Home and Analytics describe at most 50 cached Codeforces observations for the active handle across all modes. A blank activity cell means no observed submission. It cannot establish inactivity. The streak counts consecutive local calendar days with an observation through today. Weeks are rolling seven-day windows. Solves count distinct problems with OK on TESTS, assigned to the earliest observed acceptance. Acceptance counts all such attempts divided by TESTS attempts with a verdict other than TESTING or SKIPPED. An empty denominator displays a dash. Topics count one attempt under each available tag.
 
 Practice picks take the first four catalog matches within the inclusive rating range and optional topic, excluding observed attempts, marked solves and drafts. Older solves may reappear. Continue working includes observed attempts and drafts without an observed or marked solve. Personal marks never change official metrics.
+
+
+## Phase 5 preferences
+
+Settings uses wrapping category buttons and compact rows with labels, hints and native controls. The defaults above remain available. Ocean and Mint reuse the blue and green tokens for accents. Compact mode reduces padding. The editor can follow the shell, use either palette independently or suppress highlighting. The optional minimap summarizes line widths and supports pointer jumps. The footer opens Integrations and shows WakaTime status separately from public sync. About identifies the project and contributors alongside local diagnostics. Local test results stay in the workspace with separate standard output and diagnostics.

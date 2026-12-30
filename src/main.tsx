@@ -23,6 +23,16 @@ import { Activity, Analytics, Bars, History, date } from "./insights";
 import { Workspace, type Save } from "./workspace";
 import { Catalog } from "./catalog";
 import "./style.css";
+import { Settings } from "./settings";
+import {
+  chord,
+  defaults,
+  events,
+  subscribeActivity,
+  waka,
+  type Preferences,
+  type Change,
+} from "./integrations";
 
 const nav = {
   Home: House,
@@ -31,6 +41,7 @@ const nav = {
   Submissions: Clock,
   Analytics: ChartNoAxesColumn,
   Notebook: Notebook,
+  Settings: Settings2,
 };
 type Page = keyof typeof nav;
 const pages = Object.keys(nav) as Page[];
@@ -67,7 +78,39 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
     "last." + scope,
     null,
   );
-  const [page, setPage] = useState<Page>("Home"),
+  const [stored, persist, prefError] = useStored<Preferences>(
+    "editor",
+    defaults,
+  );
+  const prefs = { ...defaults, ...stored };
+  const set: Change = (patch) => persist({ ...prefs, ...patch });
+  const { tracking, project, vault, keys } = prefs;
+  const [initial, category] = useState<"General" | "Integrations">("General");
+  const [status, report] = useState("");
+  useEffect(() => {
+    if (!tracking) return;
+    let live = true;
+    let latest = 0;
+    const off = subscribeActivity(events, (info, write) => {
+      const sequence = ++latest;
+      report("Sending…");
+      waka("beat", { ...info, write, project, vault })
+        .then((result) => {
+          if (live && latest === sequence) report(result);
+        })
+        .catch(() => {
+          if (live && latest === sequence) report("CLI unavailable");
+        });
+    });
+    return () => {
+      live = false;
+      off();
+    };
+  }, [tracking, project, vault]);
+  const indicator = tracking ? status || "Ready" : "Off";
+  const [page, setPage] = useState<Page>(
+      pages.includes(prefs.start as Page) ? (prefs.start as Page) : "Home",
+    ),
     [editing, edit] = useState(false),
     [focused, setFocus] = useState(false);
   const [query, search] = useState(""),
@@ -98,14 +141,16 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
         e.notes ||
         e.statement ||
         e.expected ||
-        e.actual,
+        e.actual ||
+        e.input,
     )
     .map((e) => catalog.get(keyOf(e.problem)) ?? e.problem);
   const save: Save = (problem, patch) => {
     const k = keyOf(problem);
-    write({ ...journal, [k]: { ...journal[k], problem, ...patch } });
+    return write({ ...journal, [k]: { ...journal[k], problem, ...patch } });
   };
   function go(next: Page) {
+    category("General");
     setPage(next);
     setFocus(false);
     edit(false);
@@ -129,38 +174,47 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if (e.ctrlKey && e.key.toLowerCase() === "k") {
+      if (
+        palette.current?.open ||
+        e.defaultPrevented ||
+        (e.target as HTMLElement).closest(".preferences input[readonly]")
+      )
+        return;
+      const key = chord(e);
+      const destination = pages.find((p) => keys[p] === key);
+      if (
+        destination ||
+        key === keys.Commands ||
+        key === keys.Focus ||
+        key === keys.Save
+      )
+        e.stopPropagation();
+      if (key === keys.Commands) {
         e.preventDefault();
         commands();
-        return;
-      }
-      if (palette.current?.open) return;
-      if (e.altKey && pages[+e.key - 1]) {
+      } else if (destination) {
         e.preventDefault();
-        go(pages[+e.key - 1]);
-      }
-      if (e.key === "Escape") setFocus(false);
-      if (
-        e.ctrlKey &&
-        e.shiftKey &&
-        e.key.toLowerCase() === "f" &&
-        selected &&
-        page === "Workspace"
-      ) {
+        go(destination);
+      } else if (key === keys.Focus && page === "Workspace" && selected) {
         e.preventDefault();
         toggle();
-      }
-      if (
+      } else if (key === keys.Save && page === "Workspace" && selected) {
+        e.preventDefault();
+        if (!e.repeat) document.getElementById("saveDraft")?.click();
+      } else if (e.key === "Escape") setFocus(false);
+      else if (
         e.key === "/" &&
-        !(e.target as HTMLElement).closest("textarea,input,select")
+        !(e.target as HTMLElement).closest(
+          "textarea,input,select,[contenteditable]",
+        )
       ) {
         e.preventDefault();
         document.getElementById("search")?.focus();
       }
     }
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  }, [page, selected]);
+    window.addEventListener("keydown", shortcut, true);
+    return () => window.removeEventListener("keydown", shortcut, true);
+  }, [page, selected, keys]);
   const actions: [string, () => void][] = [
     ...pages.map((p): [string, () => void] => [p, () => go(p)]),
     ["Toggle theme", switchTheme],
@@ -226,7 +280,13 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
     </p>
   );
   return (
-    <div className="shell" data-theme={theme}>
+    <div
+      className="shell"
+      data-theme={theme}
+      data-accent={prefs.accent}
+      data-compact={prefs.compact}
+      style={{ fontFamily: prefs.ui }}
+    >
       {!focused && (
         <aside>
           <div className="brand">
@@ -237,15 +297,15 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
           </div>
           <button className="command" onClick={commands}>
             <Command />
-            Commands <kbd>Ctrl K</kbd>
+            Commands <kbd>{keys.Commands}</kbd>
           </button>
           <nav>
-            {pages.map((p, i) => {
+            {pages.map((p) => {
               const Icon = nav[p];
               return (
                 <button
                   key={p}
-                  title={"Alt+" + (i + 1)}
+                  title={keys[p]}
                   aria-current={page === p ? "page" : undefined}
                   onClick={() => go(p)}
                 >
@@ -287,7 +347,10 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
                 <button
                   disabled={!!busy}
                   onClick={() =>
-                    update(isCatalog ? "Catalog" : { Account: user!.handle })
+                    update(
+                      isCatalog ? "Catalog" : { Account: user!.handle },
+                      prefs.catalog,
+                    )
                   }
                 >
                   <RefreshCw />
@@ -298,12 +361,33 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
           </header>
         )}
         {error && <div role="alert">{error} Showing cached data.</div>}
-        {(failed || themeError || rangeError || lastError) && (
+        {(prefError || failed || themeError || rangeError || lastError) && (
           <div role="alert">
             Local changes could not be saved. Copy your work before leaving.
           </div>
         )}
         <main key={page} tabIndex={-1}>
+          {page === "Settings" && (
+            <Settings
+              {...{ prefs, set, theme, switchTheme, initial }}
+              status={indicator}
+              account={user?.handle}
+              total={data.total}
+              changeHandle={() => {
+                go("Home");
+                edit(true);
+              }}
+              clear={() => {
+                if (
+                  !busy &&
+                  window.confirm(
+                    "Clear cached problem metadata? Your drafts and history will stay.",
+                  )
+                )
+                  void update("Clear");
+              }}
+            />
+          )}
           {page === "Home" && (
             <>
               {(!user || editing) && (
@@ -321,7 +405,10 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
                       const name = String(
                         new FormData(ev.currentTarget).get("handle"),
                       ).trim();
-                      if (name && (await update({ Account: name })))
+                      if (
+                        name &&
+                        (await update({ Account: name }, prefs.catalog))
+                      )
                         edit(false);
                     }}
                   >
@@ -520,7 +607,7 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
               <Workspace
                 key={keyOf(selected)}
                 entry={journal[keyOf(selected)] ?? { problem: selected }}
-                {...{ save, data, toggle }}
+                {...{ save, data, toggle, prefs, set, scope }}
                 focus={focused}
               />
             ) : (
@@ -533,8 +620,17 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
         <footer role="status">
           <Database />
           {busy || "Local cache"} · {user?.handle ?? "Guest"}
-          <span>{user && "Profile updated " + date(data.profile_at)}</span>Ctrl
-          K · Commands
+          <span>{user && "Profile updated " + date(data.profile_at)}</span>
+          <button
+            className="tracker"
+            onClick={() => {
+              go("Settings");
+              category("Integrations");
+            }}
+          >
+            WakaTime · {indicator}
+          </button>
+          {keys.Commands} · Commands
         </footer>
       </div>
       <dialog
@@ -579,9 +675,7 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
             >
               {label}
               <kbd>
-                {pages.includes(label as Page)
-                  ? "Alt " + (pages.indexOf(label as Page) + 1)
-                  : ""}
+                {pages.includes(label as Page) ? keys[label as Page] : ""}
               </kbd>
             </button>
           ))}

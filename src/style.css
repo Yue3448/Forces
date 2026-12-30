@@ -1,5 +1,6 @@
 :root,
-.shell {
+.shell,
+.source[data-theme="dark"] {
   color-scheme: dark;
   --base: #171620;
   --rail: #1c1b27;
@@ -555,11 +556,6 @@ textarea {
   display: flex;
   min-height: 140px;
 }
-.source textarea {
-  white-space: inherit;
-  tab-size: 4;
-  padding: 14px;
-}
 .outputs {
   display: flex;
   gap: 5px;
@@ -641,4 +637,133 @@ textarea {
   footer {
     padding: 0 12px;
   }
+}
+.shell[data-accent="Ocean"] {
+  --accent: var(--blue);
+}
+.shell[data-accent="Mint"] {
+  --accent: var(--green);
+}
+[data-compact="true"] main {
+  padding: 12px 16px;
+}
+[data-compact="true"] section {
+  padding: 10px;
+}
+[data-compact="true"] :is(td, th, button, .setting) {
+  padding-block: 3px;
+}
+[data-compact="true"] header {
+  height: 48px;
+}
+.preferences {
+  max-width: 900px;
+  margin: auto;
+}
+.preferences > .row,
+.editor .row {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.setting,
+.identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.setting span {
+  overflow-wrap: anywhere;
+}
+.setting small {
+  display: block;
+  color: var(--muted);
+}
+.setting input:not([type="checkbox"]),
+.setting select {
+  width: 38%;
+  flex-shrink: 0;
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+.preferences h2:not(:first-child),
+.preferences .row,
+.preferences details {
+  margin-top: 14px;
+}
+.identity {
+  justify-content: start;
+  padding: 20px 0;
+}
+.identity svg {
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+}
+.tracker {
+  background: none;
+  color: var(--accent);
+  border: 0;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+.source {
+  overflow: hidden;
+  color: var(--text);
+  background: var(--base);
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.code {
+  flex: 1;
+  min-width: 0;
+}
+.code .cm-editor {
+  height: 100%;
+  outline: none;
+}
+.code .cm-scroller {
+  font-family: inherit;
+  line-height: 1.6;
+}
+.code .cm-gutters {
+  background: var(--rail);
+  color: var(--muted);
+  border-color: var(--line);
+}
+.code .cm-activeLine {
+  background: color-mix(in srgb, var(--hover) 55%, transparent);
+}
+.code .cm-content {
+  caret-color: var(--text);
+}
+.source:focus-within {
+  outline: 2px solid var(--blue);
+}
+.minimap {
+  cursor: pointer;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  width: 64px;
+  color: var(--muted);
+  margin: 4px;
+  user-select: none;
+}
+.outputs {
+  margin-bottom: 8px;
+}
+.editor details pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow: auto;
+}
+.stderr {
+  color: var(--red);
 }

@@ -2,15 +2,31 @@
 
 A personal, non-commercial Linux desktop client for public Codeforces profiles, problems and submission history. Forces is unofficial and independent of Codeforces. Codeforces is the sole official judge. Developed entirely with OpenAI Codex under human direction.
 
+Yue3448 created the concept, directed the product and tested it. OpenAI Codex implemented it. Neither Codeforces nor OpenAI endorses or is affiliated with Forces.
+
 ## Using Forces
 
 Enter a current Codeforces handle on Home. The app retrieves public profile data and the latest 50 visible submissions, then downloads the problemset if absent. Change handle switches the active profile after validation. Refresh account and Refresh catalog are independent. There is no password, sign-in or ownership verification.
 
 Restarting loads the cache without network requests. Check the displayed timestamps before relying on a result. An older submission may have changed since its last observation. Refresh the catalog and account once after upgrading to populate tags. Home and Analytics cover up to 50 cached observations, so counts, streaks and trends may be incomplete. See [Design and metric definitions](DESIGN.md).
 
-Press Ctrl K for commands or Alt 1–6 for pages. Search the problemset with / and use Down and Enter to open a problem. The workspace accepts your own statement text, notes and plain-text drafts. Drag the divider or use its arrow keys. Ctrl Shift F toggles Focus Mode. Expand Local test to compare two pasted outputs exactly. Use Select draft and Ctrl+C to copy your work. Read and submit manually on Codeforces in your browser. Forces has no website session, submission service or code execution. History cannot identify a draft.
+Press Ctrl K for commands or Alt 1–7 for pages. Search the problemset with / and use Down and Enter to open a problem. The workspace accepts your own statement text, notes and plain-text drafts. Drag the divider or use its arrow keys. Ctrl Shift F toggles Focus Mode. Expand Local test to compare two pasted outputs exactly. Use Select draft and Ctrl+C to copy your work. Read and submit manually on Codeforces in your browser. Forces has no website session or submission service. History cannot identify a draft.
 
 Notebook holds bookmarks, revision items, independent or assisted solve marks and local work. Guests and tracked handles have separate collections. Tracking a handle does not restrict access to its local collection.
+
+## Settings and local tests
+
+Open Settings with Alt 7. Choose the startup destination, whether account refresh fills an empty catalog, appearance, editor options, tool paths and shortcuts. Clearing the catalog keeps profiles, history, cooldowns and drafts. Changes apply locally. Shortcut conflict detection covers Forces actions and common editing keys. Desktop shortcuts may still take precedence.
+
+Choose Python or Kotlin in Workspace. Changing language keeps the same draft. Ctrl S explicitly saves alongside automatic local writes. Expand Local test, enter standard input and optional expected text, then use Run locally for your own code. Comparison includes trailing newlines. Pasted comparison remains separate. A local match has no official standing.
+
+Optional helpers need /usr/bin/python3 (3.10+). Execution also needs systemd user services, cgroup v2 with CPU, memory and task controllers, and bubblewrap with user namespaces. Kotlin additionally needs a system Kotlin compiler and compatible Java runtime. Leave paths blank for /usr/bin discovery. Unsupported configurations fail closed. See [integration details, sandbox limits and event reference](docs/PHASE5.md).
+
+## WakaTime
+
+Tracking starts off. Open Settings → Integrations or click the footer indicator. Use an existing official CLI or explicitly install the pinned Linux x86_64 build. Use existing WakaTime configuration or choose Set private key with Zenity, secret-tool and an unlocked Secret Service provider. Enter the key only in the native prompt. Set a project fallback and enable tracking. The dashboard opens through xdg-open.
+
+Activity metadata includes a pseudonymous draft filename, language, project and timing. Draft text stays local. Offline heartbeats can sync later. Disable tracking to stop new activity. Review [privacy and queue behavior](docs/PHASE5.md) before enabling.
 
 ## Build locally
 
@@ -37,6 +53,9 @@ The executable embeds the compiled frontend. It requires the Linux desktop runti
 ## Checks
 
 ```sh
+python3 -B -m unittest discover -s src-tauri
+# Optional synthetic host sandbox tests
+FORCES_TEST_RUNNER=1 python3 -B -m unittest discover -s src-tauri
 npm run lint
 npm test
 npm run build
