@@ -17,7 +17,8 @@ import {
   Minimize2,
   Repeat2,
 } from "lucide-react";
-import { keyOf, type Entry } from "./practice";
+import type { Library } from "./reader";
+import { useStored, keyOf, type Entry } from "./practice";
 import { problemId, type Problem, type Snapshot } from "./state";
 import { Statement } from "./statement";
 import { Verdict } from "./insights";
@@ -68,6 +69,22 @@ export function Workspace({
   const info = { file, language };
   const id = keyOf(p);
   useEffect(() => events.emit("problem", { id }), [id]);
+  const [library, storeLibrary, storageError] = useStored<Library>(
+    "imports.1." + scope + "." + id,
+    { versions: {} },
+  );
+  const item = library.selected
+    ? library.versions[library.selected]
+    : undefined;
+  const [choice, chooseTest] = useState(0);
+  const samples = item?.batch ? item.tests : [];
+  const sample = samples[choice];
+  const input = sample?.input ?? e.input;
+  const expected = sample?.output ?? e.expected;
+  function update(library: Library) {
+    chooseTest(0);
+    return storeLibrary(library);
+  }
   const [running, run] = useState(false);
   const [result, display] = useState<{
     status: string;
@@ -86,7 +103,7 @@ export function Workspace({
   }
   async function execute() {
     run(true);
-    const snapshot = { language, source: e.draft, input: e.input };
+    const snapshot = { language, source: e.draft, input };
     try {
       const r = await helper<{ status: string; output: string; error: string }>(
         "runner",
@@ -98,7 +115,7 @@ export function Workspace({
           seconds: prefs.seconds,
           language,
           source: e.draft ?? "",
-          input: e.input ?? "",
+          input: input ?? "",
         },
       );
       events.emit("tested", { ...info, status: r.status });
@@ -196,7 +213,12 @@ export function Workspace({
               ) : tab === "Notes" ? (
                 field("notes", "Personal notes")
               ) : (
-                <Statement problem={p} notes={() => select("Notes")} />
+                <Statement
+                  library={library}
+                  update={update}
+                  problem={p}
+                  notes={() => select("Notes")}
+                />
               )}
             </section>
             <div
@@ -268,20 +290,56 @@ export function Workspace({
               change={(text) => persist(text, false)}
             />
           </Suspense>
+          {storageError && (
+            <p role="alert">
+              Local import storage unavailable. Changes may not survive restart.
+            </p>
+          )}
           <details>
             <summary>
               Local test{" "}
-              {e.expected && e.actual
-                ? e.expected === e.actual
-                  ? "· Pasted match"
-                  : "· Pasted mismatch"
-                : ""}
+              {sample
+                ? "· Sample " + (choice + 1)
+                : e.expected && e.actual
+                  ? e.expected === e.actual
+                    ? "· Pasted match"
+                    : "· Pasted mismatch"
+                  : ""}
             </summary>
-            <div className="outputs">
-              {field("input", "Standard input")}
-              {field("expected", "Expected output")}
-              {field("actual", "Pasted output")}
-            </div>
+            {samples.length > 0 && (
+              <select
+                aria-label="Test case"
+                value={choice}
+                onChange={(ev) => chooseTest(Number(ev.target.value))}
+              >
+                {samples.map((_, i) => (
+                  <option value={i} key={i}>
+                    Sample {i + 1}
+                  </option>
+                ))}
+                <option value={-1}>Personal test</option>
+              </select>
+            )}
+            {sample ? (
+              <div className="outputs">
+                <textarea
+                  readOnly
+                  aria-label="Sample input"
+                  value={sample.input}
+                />
+                <textarea
+                  readOnly
+                  aria-label="Sample expected output"
+                  value={sample.output}
+                />
+              </div>
+            ) : (
+              <div className="outputs">
+                {field("input", "Standard input")}
+                {field("expected", "Expected output")}
+                {field("actual", "Pasted output")}
+              </div>
+            )}
             <div className="row">
               <button
                 className="primary"
@@ -297,11 +355,11 @@ export function Workspace({
               <div role="status">
                 <b>{result.status}</b>{" "}
                 {result.source !== e.draft ||
-                result.input !== e.input ||
+                result.input !== input ||
                 result.language !== language
                   ? "· Previous draft or input"
-                  : result.status === "exit 0" && e.expected
-                    ? e.expected === result.output
+                  : result.status === "exit 0" && expected !== undefined
+                    ? expected === result.output
                       ? "· Local match"
                       : "· Local mismatch"
                     : ""}

@@ -107,6 +107,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             snapshot,
             statement::statement,
+            statement::import_statement,
+            statement::receive_samples,
+            statement::stop_receiver,
             synchronize,
             clear_catalog,
             helper

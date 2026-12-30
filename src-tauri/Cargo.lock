@@ -594,6 +594,7 @@ dependencies = [
  "cssparser",
  "foldhash 0.2.0",
  "html5ever",
+ "memchr",
  "precomputed-hash",
  "selectors",
  "tendril",
@@ -792,6 +793,9 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 name = "forces"
 version = "0.2.0"
 dependencies = [
+ "base64 0.22.1",
+ "dom_query",
+ "httparse",
  "httpdate",
  "native-tls",
  "reqwest 0.12.28",

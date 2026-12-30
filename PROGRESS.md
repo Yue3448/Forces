@@ -1,5 +1,13 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Native local reader and Companion import
+
+**User-authorized fallback.** [Decision record](docs/research/PROBLEM_RETRIEVAL.md) and [usage](README.md). Local HTML import, one-shot Competitive Companion reception and JSON files now support offline reading or samples in Workspace. The first eligible sample is available in Local test without modifying personal cases. No automatic website retrieval, official statement cache, direct embedded navigation or change to the API scheduler. Crawler restrictions on research agents do not determine ordinary browser navigation. Embedding permission and isolation remain unresolved.
+
+**Checks on Arch.** Passed 20 Rust tests including loopback and synthetic import checks, 13 Vitest tests, 3 Python reader and 4 helper tests. Skipped the public profile smoke test and 4 host helper tests. Passed rustfmt, Clippy, Prettier, ESLint, TypeScript, Vite and Tauri release --no-bundle. Inspected WebKitGTK on private Xvfb with temporary runtime libraries, isolated data, refused HTTPS proxy and startup cooldown. Used synthetic content keyed 2304A throughout. A local Companion-format POST returned 200. Confirmed preview, copy feedback and first sample execution. Imported synthetic HTML with a formula, table, note and two examples, reopened offline and ran sample two. Both Python runs showed exit 0 and Local match. Also checked both exact outputs directly via runner.py. Verified another language version with an inline project PNG and HTTP 400 for a mismatched index, retaining the current copy.
+
+**Limitations.** The desktop file portal did not respond on private Xvfb. Used the normal GTK file chooser with GTK_USE_PORTAL=0 for the test process only. An isolated D-Bus session could not start the systemd user unit. Repeated on the normal session bus with sandbox protections intact. No live extension, actual Codeforces statement or real 2304A sample was obtained. No official website network failure, challenge handling or real page fidelity test. No website automation, external inquiry, solution submission or push.
+
 ## Phase 5 · Statement availability and Notes
 
 **Automatic retrieval remains blocked.** [Current review and sources](docs/research/PROBLEM_RETRIEVAL.md). No documented API body or confirmed website extraction, embedding and retention permissions. The old manual field was intentional. Added a local Rust availability check, a read-only panel with a copyable public link, and per-journal migration into Notes on load. The next journal write persists the migration. No change to network access, CSP, runner or submission.

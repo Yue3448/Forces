@@ -2,6 +2,9 @@ fn main() {
     let manifest = tauri_build::AppManifest::new().commands(&[
         "snapshot",
         "statement",
+        "import_statement",
+        "receive_samples",
+        "stop_receiver",
         "synchronize",
         "clear_catalog",
         "helper",

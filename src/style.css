@@ -1173,3 +1173,51 @@ summary:focus-visible,
   border-radius: var(--sm);
   margin-top: 12px;
 }
+.statement .row {
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+.statement .official-link {
+  margin-bottom: 12px;
+}
+.reading {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  overflow-x: auto;
+  line-height: 1.7;
+  user-select: text;
+}
+.reading img {
+  max-width: 100%;
+}
+.reading table {
+  width: auto;
+  border-collapse: collapse;
+  display: table;
+}
+.reading td,
+.reading th {
+  border: 1px solid var(--muted);
+  padding: 6px;
+  white-space: normal;
+  height: auto;
+}
+.reading pre {
+  overflow: auto;
+  white-space: pre;
+  margin: 8px 0;
+}
+.reading h3 {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.reading .warning {
+  color: var(--gold);
+}
+.sample,
+.import-preview {
+  background: var(--panel);
+  border-radius: var(--md);
+  padding: 12px;
+  margin-block: 10px;
+}
