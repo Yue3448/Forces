@@ -1,0 +1,23 @@
+# Linux desktop feasibility
+
+2026-12-30 · **CONDITIONAL GO.** The stack has a documented deployment route. This is a compatibility plan, not a build report. No dependencies installed or GUI executed.
+
+## Runtime boundaries
+
+- Tauri 2 can bundle a [Vite production build](https://v2.tauri.app/start/frontend/vite/) through frontendDist. Compile React, TypeScript, Tailwind and shadcn/ui assets during build. Bundle fonts, icons, editor assets and workers locally. devUrl belongs only to development. Start the installed executable directly from the desktop entry, with no Node process, localhost service or CDN.
+- On Linux the web runtime is system WebKitGTK. Target the oldest tested engine with appropriate JS and CSS output. Test theme variables, focus, selection, clipboard, keyboard shortcuts, IME, fractional scaling and GPU rendering. [Monaco](https://github.com/microsoft/monaco-editor) depends on workers for language services and warns about file URLs. Package ESM workers with explicit local URLs and validate their origin and CSP in a release build. Verify offline syntax highlighting and worker startup separately. Monaco alone does not supply a Python runtime or full Python language server.
+- Keep network operations in async Rust using [reqwest](https://docs.rs/reqwest/latest/reqwest/struct.ClientBuilder.html) with TLS validation, fixed origins, redirects disabled, timeouts, response caps and cancellation. Avoid exposing arbitrary URL requests. Use typed IPC for catalog queries and bounded editor actions. Test the [external webview](AUTHENTICATION.md) separately, with no local permissions or shared session assumption.
+- [Tauri SQL](https://v2.tauri.app/plugin/sql/) supports SQLite and migrations. Prefer a Rust-owned SQLite repository to limit frontend authority. Validate migrations, file locking, busy timeouts and rollback. Probe [Secret Service](https://specifications.freedesktop.org/secret-service/latest/) via the user session bus. Minimal Arch sessions can lack an unlocked provider. Public features must still work.
+
+## Targets and packaging
+
+|Target|Dependencies and artifact|Validation gate|
+|---|---|---|
+|Arch rolling x86_64|Build with Rust, frontend tooling, base-devel, [webkit2gtk-4.1](https://archlinux.org/packages/extra/x86_64/webkit2gtk-4.1/), OpenSSL, librsvg, xdotool and selected integration libraries per [prerequisites](https://v2.tauri.app/start/prerequisites/). Prepare a reviewed PKGBUILD producing a pacman package with executable, icons and desktop entry.|Clean chroot build and clean desktop install. Determine runtime dependencies from actual linkage. Retest after WebKit or ABI changes. No AUR publication assumed.|
+|Ubuntu 24.04 and 26.04 LTS x86_64|Start with a [Debian package](https://v2.tauri.app/distribute/debian/). Build prerequisites include libwebkit2gtk-4.1-dev, build-essential, libssl-dev, libxdo-dev, librsvg2-dev and indicator development packages as needed. Bundler generates launcher, icons and GTK 3/WebKitGTK runtime dependencies.|Check distro package transitions, dependency resolution, menu launch, upgrade and removal on each. Verify sandbox under [Ubuntu namespace restrictions](https://documentation.ubuntu.com/release-notes/24.04/).|
+|Ubuntu 22.04 LTS|Tauri cites it as a 4.1-capable build baseline. Build there if claiming compatibility to avoid newer glibc requirements.|Test actual engine, worker support and cgroup features before listing support. Earlier releases without compatible 4.1 packages excluded initially.|
+|Portable option|[AppImage](https://v2.tauri.app/distribute/appimage/) after native packages. Build on oldest supported base. Test mount support, runtime libraries and desktop integration.|No guarantee of portability across older libc, graphical stacks or security policies. Defer Flatpak pending nested runner and portal review.|
+
+[GTK 3](https://docs.gtk.org/gtk3/running.html) supports backend selection. Exercise native Wayland and X11 where available, including XWayland fallback separately. Test GNOME and KDE, window focus on handoff, file chooser, dark mode and high DPI. Avoid dependence on global keys or window positioning. Plan optional runtime dependencies for Python, sandbox and keyring. Standalone means no manually started development server, not a bundled OS.
+
+**Acceptance test.** On clean systems without development tooling, launch from Applications while offline, open Monaco and a saved draft, verify worker messages, then reconnect and read one public profile. Verify Run fails closed without isolation. Confirm no secrets in logs, package upgrade preserves drafts and uninstall leaves user-owned work intact.
