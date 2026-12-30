@@ -89,9 +89,34 @@ async fn helper(service: String, request: Value) -> Result<Value> {
     .map_err(|_| Error::Unavailable)?
 }
 
+// Offer multiple native sizes to X11 window managers. Wayland shells
+// resolve the installed icon via the desktop file matching the app_id.
+fn set_window_icons(app: &tauri::App) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    use gtk::{gdk_pixbuf::Pixbuf, prelude::GtkWindowExt};
+
+    let icons: &[&[u8]] = &[
+        include_bytes!("../icons/16x16.png"),
+        include_bytes!("../icons/32x32.png"),
+        include_bytes!("../icons/48x48.png"),
+        include_bytes!("../icons/64x64.png"),
+        include_bytes!("../icons/128x128.png"),
+        include_bytes!("../icons/256x256.png"),
+    ];
+    let pixbufs = icons
+        .iter()
+        .copied()
+        .map(Pixbuf::from_read)
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    if let Some(window) = app.get_webview_window("main") {
+        window.gtk_window()?.set_icon_list(&pixbufs);
+    }
+    Ok(())
+}
+
 fn main() {
     let result = tauri::Builder::default()
         .setup(|app| {
+            set_window_icons(app)?;
             let path = app.path().app_data_dir()?;
             std::fs::create_dir_all(&path)?;
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))?;

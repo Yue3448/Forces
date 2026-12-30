@@ -1,0 +1,21 @@
+# Local packaging only. Build the production executable in this checkout first.
+pkgname=forces
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='A minimalist Codeforces desktop client'
+arch=(x86_64)
+depends=(gtk3 webkit2gtk-4.1 openssl hicolor-icon-theme)
+optdepends=('python: local helpers' 'bubblewrap: local execution')
+options=(!debug !strip)
+
+package() {
+    local project="$startdir/../.." size
+    install -Dm755 "$project/src-tauri/target/release/forces" "$pkgdir/usr/bin/forces"
+    install -Dm644 "$startdir/forces.desktop" "$pkgdir/usr/share/applications/forces.desktop"
+    for size in 16 32 48 64 128 256 512; do
+        local icon="${size}x$size.png"
+        if (( size == 512 )); then icon=icon.png; fi
+        install -Dm644 "$project/src-tauri/icons/$icon" \
+            "$pkgdir/usr/share/icons/hicolor/${size}x$size/apps/forces.png"
+    done
+}

@@ -795,6 +795,7 @@ version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "dom_query",
+ "gtk",
  "httparse",
  "httpdate",
  "native-tls",

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Forces
+Comment=A minimalist Codeforces desktop client
+Exec=forces
+Icon=forces
+Terminal=false
+Categories=Development;Education;
+StartupNotify=true
+StartupWMClass=Forces

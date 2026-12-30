@@ -1,5 +1,15 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Linux desktop integration
+
+Added [user-local installation and packaging](docs/LINUX_DESKTOP.md), seven transparent terminal PNGs, a shared desktop entry and GTK window icons. Preserved the Tauri storage identifier. Installed the release for this user with the private Arch WebKitGTK option. No system package changes, publication or push.
+
+**Arch x86_64 checks.** Built optimized Tauri standalone and Debian outputs. Built the local Arch package with makepkg --nodeps because WebKitGTK was extracted privately. Unpacked both archives and verified executable, matching launcher and seven matching PNGs. desktop-file-validate passed with the two-main-category hint. Tested install, reinstall, custom XDG paths with spaces, SVG comparison and uninstall preserving a data fixture. Passed TypeScript, Vite, ESLint, 13 Vitest tests, rustfmt, Clippy, 20 Rust and four Python helper tests. Skipped the opt-in public network test and four host helper tests.
+
+**Graphical checks.** Fuzzel auto-selected Forces from the application menu on niri/Wayland with isolated guest data. Confirmed the installed executable under ~/.local/lib/forces running from /tmp, title Forces and app_id forces. Left the pre-existing user window alone. On X11 with private Xvfb, gtk-launch opened the entry, GTK resolved each exact icon size with transparent corners and xprop reported WM_CLASS forces/Forces. After adding the GTK icon list, _NET_WM_ICON exposed 16, 32, 48, 64 and 128px images.
+
+**Limits.** No Ubuntu, GNOME, KDE, physical X11 desktop, dock, switcher or decoration appearance check. No system package installation or clean-machine test. The Debian artifact built on Arch only verifies layout. Stopped the optional AppImage attempt while Tauri was waiting for AppRun. Private runtime libraries require manual updates.
+
 ## Phase 5 · Native local reader and Companion import
 
 **User-authorized fallback.** [Decision record](docs/research/PROBLEM_RETRIEVAL.md) and [usage](README.md). Local HTML import, one-shot Competitive Companion reception and JSON files now support offline reading or samples in Workspace. The first eligible sample is available in Local test without modifying personal cases. No automatic website retrieval, official statement cache, direct embedded navigation or change to the API scheduler. Crawler restrictions on research agents do not determine ordinary browser navigation. Embedding permission and isolation remain unresolved.

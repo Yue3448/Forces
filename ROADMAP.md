@@ -41,7 +41,7 @@ Explicitly authorized the public-data interface, personal learning tools and loc
 
 ## Phase 5 · Integrations, settings and extensibility
 
-The authorized [Phase 5 scope](docs/PHASE5.md) includes settings, WakaTime, bundled editor integrations and bounded local tests for personal drafts. Distribution, broader runtime compatibility and Phase 3 website gates remain open. See [checks and limits](PROGRESS.md).
+The authorized [Phase 5 scope](docs/PHASE5.md) includes settings, WakaTime, bundled editor integrations and bounded local tests for personal drafts. Local Linux installation and native package preparation are also authorized. Distribution, broader runtime compatibility and Phase 3 website gates remain open. See [checks and limits](PROGRESS.md).
 
 ## Later work
 

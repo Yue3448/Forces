@@ -8,6 +8,7 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+gtk = "0.19"
 dom_query = "0.30.1"
 httparse = "1"
 base64 = "0.22"

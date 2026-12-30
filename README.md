@@ -42,6 +42,20 @@ Tracking starts off. Open Settings → Integrations or click the footer indicato
 
 Activity metadata includes a pseudonymous draft filename, language, project and timing. Draft text stays local. Offline heartbeats can sync later. Disable tracking to stop new activity. Review [privacy and queue behavior](docs/PHASE5.md) before enabling.
 
+## Install in the Linux application menu
+
+Close any running copy before opening another against the same profile. Install the [build prerequisites](#build-locally), Python 3, desktop-file-utils and the hicolor icon theme. From the project root run the following as your regular user.
+
+```sh
+npm ci
+npm run tauri -- build --no-bundle
+python3 packaging/linux/install.py
+```
+
+Open your application menu and select **Forces**. The launcher runs `~/.local/bin/forces` directly. No terminal, checkout, Node or development server is needed at launch. The installer writes `applications/forces.desktop` and `icons/hicolor/<size>/apps/forces.png` under `$XDG_DATA_HOME` (default `~/.local/share`). Reopen the launcher if it caches its menu.
+
+Repeat the build and install to upgrade. To uninstall, close Forces and run `python3 packaging/linux/install.py --uninstall` with the same XDG settings. Profiles, drafts and preferences remain. Uninstall the user copy before switching to a system package. See [Linux packaging, private Arch runtime and verification](docs/LINUX_DESKTOP.md).
+
 ## Build locally
 
 Build on the target Linux distribution. Use current stable Rust with Cargo, rustfmt and Clippy, Node 22.12+ and npm. Development tested with Rust 1.99.1, Node 22.23.3 and npm 12.2.1. Install the system build prerequisites first.
@@ -62,7 +76,7 @@ npm run tauri -- build --no-bundle
 ./src-tauri/target/release/forces
 ```
 
-The executable embeds the compiled frontend. It requires the Linux desktop runtime including GTK 3, WebKitGTK 4.1 and OpenSSL. It starts without Node, Vite or a local server. SQLite is bundled. Distribution packages are deferred.
+The executable embeds the compiled frontend. It requires the Linux desktop runtime including GTK 3, WebKitGTK 4.1 and OpenSSL. It starts without Node, Vite or a local server. SQLite is bundled. Build native packages on their target distribution.
 
 ## Checks
 
