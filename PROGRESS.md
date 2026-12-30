@@ -1,5 +1,9 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Redesigned release on the desktop
+
+Closed the previous window normally and launched the optimized redesign on Niri/Wayland with the existing desktop data and preferences. Verified the running executable matched the rebuilt binary and held the normal SQLite cache open. Inspected Home at 1912×1154 with the tracked profile, cached history, heatmap, recent submissions and practice picks visible. Left Forces open for review. No manual refresh, profile switch or preference edits.
+
 ## Phase 5 · Soft minimalist desktop refresh
 
 Applied the [updated visual system](DESIGN.md) across the existing desktop screens. Shared an original terminal SVG across onboarding, the rail and About, and rendered its PNG for the Linux window icon. Removed sidebar credits and retained About and README attribution. Added a guest welcome, personalized Home, rounded editor and table surfaces, themed switches, motion preferences and a native HTML catalog confirmation with Cancel focused. Kept bundled CodeMirror, manual statement entry and manual submission. No changes to data sources, IPC, sync, runner permissions or Phase 3 gates.
