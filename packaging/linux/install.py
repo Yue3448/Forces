@@ -45,7 +45,13 @@ def desktop():
     for char in '\\"$\x60':
         path = path.replace(char, "\\" + char)
     path = path.replace("\\", "\\\\").replace("%", "%%")
-    return (here / "forces.desktop").read_text().replace("Exec=forces", f'Exec="{path}"')
+    # Some docks cache a missing theme lookup and display the first letter.
+    icon = str(theme / "512x512/apps/forces.png")
+    icon = icon.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r")
+    template = (here / "forces.desktop").read_text()
+    return template.replace("Icon=forces", f"Icon={icon}").replace(
+        'Exec=forces', f'Exec="{path}"'
+    )
 
 
 def install_runtime(usr):

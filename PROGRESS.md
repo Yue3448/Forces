@@ -2,6 +2,8 @@
 
 ## Phase 5 · Linux desktop integration
 
+**Dock icon follow-up.** The user reported a letter F in the dock. The user-local launcher now references the installed 512px terminal PNG directly. Native packages retain theme lookup. The existing Serpantinum pin was updated locally. The installer leaves shell settings alone. Visual confirmation is reserved for the user.
+
 Added [user-local installation and packaging](docs/LINUX_DESKTOP.md), seven transparent terminal PNGs, a shared desktop entry and GTK window icons. Preserved the Tauri storage identifier. Installed the release for this user with the private Arch WebKitGTK option. No system package changes, publication or push.
 
 **Arch x86_64 checks.** Built optimized Tauri standalone and Debian outputs. Built the local Arch package with makepkg --nodeps because WebKitGTK was extracted privately. Unpacked both archives and verified executable, matching launcher and seven matching PNGs. desktop-file-validate passed with the two-main-category hint. Tested install, reinstall, custom XDG paths with spaces, SVG comparison and uninstall preserving a data fixture. Passed TypeScript, Vite, ESLint, 13 Vitest tests, rustfmt, Clippy, 20 Rust and four Python helper tests. Skipped the opt-in public network test and four host helper tests.

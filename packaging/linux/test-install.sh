@@ -14,6 +14,7 @@ for pass in 1 2; do
     python3 packaging/linux/install.py
     desktop-file-validate "$entry"
     grep -Fx "Exec=\"$binary\"" "$entry"
+    grep -Fx "Icon=$XDG_DATA_HOME/icons/hicolor/512x512/apps/forces.png" "$entry"
     test -x "$binary"
     cmp "$binary" src-tauri/target/release/forces
     for size in 16 32 48 64 128 256 512; do
