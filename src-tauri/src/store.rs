@@ -1,0 +1,209 @@
+use crate::domain::{Error, Problem, Profile, Result, Submission};
+use rusqlite::{Connection, params};
+use serde::Serialize;
+
+#[derive(Serialize)]
+pub struct Snapshot {
+    profile: Option<Profile>,
+    profile_at: Option<i64>,
+    history_at: Option<i64>,
+    catalog_at: Option<i64>,
+    total: i64,
+    problems: Vec<Problem>,
+    submissions: Vec<Observation>,
+}
+#[derive(Serialize)]
+struct Observation {
+    submission: Submission,
+    observed: i64,
+}
+
+pub struct Store(Connection);
+
+fn encode(value: &impl Serialize) -> Result<String> {
+    serde_json::to_string(value).map_err(|_| Error::Storage)
+}
+fn parse<T: serde::de::DeserializeOwned>(data: String) -> Result<T> {
+    serde_json::from_str(&data).map_err(|_| Error::Storage)
+}
+
+impl Store {
+    pub fn init(mut db: Connection) -> Result<Self> {
+        db.busy_timeout(std::time::Duration::from_secs(1))?;
+        db.execute_batch("PRAGMA locking_mode=EXCLUSIVE; PRAGMA foreign_keys=ON;")?;
+        let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
+        match tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? {
+            0 => tx.execute_batch(include_str!("../migrations/001.sql"))?,
+            1 => {}
+            _ => return Err(Error::Storage),
+        }
+        tx.commit()?;
+        Ok(Self(db))
+    }
+
+    pub fn next_request(&self) -> Result<i64> {
+        Ok(self
+            .0
+            .query_row("SELECT next_request_ms FROM settings", [], |r| r.get(0))?)
+    }
+    pub fn defer(&self, until: i64) -> Result<()> {
+        self.0.execute(
+            "UPDATE settings SET next_request_ms=max(next_request_ms,?1)",
+            [until],
+        )?;
+        Ok(())
+    }
+
+    pub fn snapshot(&self, page: u32) -> Result<Snapshot> {
+        let (data, profile_at, history_at, catalog_at, total): (Option<String>, _, _, _, _) =
+            self.0.query_row(
+                "SELECT profile,fetched,history_at,catalog_at,(SELECT count(*) FROM problems)
+             FROM settings LEFT JOIN profiles ON handle=active",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )?;
+        let mut query = self
+            .0
+            .prepare("SELECT problem FROM problems ORDER BY position LIMIT 50 OFFSET ?")?;
+        let problems = query
+            .query_map([i64::from(page) * 50], |r| r.get(0))?
+            .map(|r| parse(r?))
+            .collect::<Result<_>>()?;
+        let mut history = self.0.prepare(
+            "SELECT submission,observed FROM submissions
+            WHERE handle=(SELECT active FROM settings) ORDER BY id DESC LIMIT 50",
+        )?;
+        let submissions = history
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .map(|row| {
+                let (data, observed) = row?;
+                Ok(Observation {
+                    submission: parse(data)?,
+                    observed,
+                })
+            })
+            .collect::<Result<_>>()?;
+        Ok(Snapshot {
+            profile: data.map(parse).transpose()?,
+            profile_at,
+            history_at,
+            catalog_at,
+            total,
+            problems,
+            submissions,
+        })
+    }
+
+    pub fn profile(&mut self, p: &Profile, now: i64) -> Result<()> {
+        let tx = self.0.transaction()?;
+        tx.execute(
+            "INSERT INTO profiles(handle,profile,fetched) VALUES(?,?,?)
+            ON CONFLICT(handle) DO UPDATE SET profile=excluded.profile, fetched=excluded.fetched",
+            params![p.handle, encode(p)?, now],
+        )?;
+        tx.execute("UPDATE settings SET active=?", [&p.handle])?;
+        tx.commit()?;
+        Ok(())
+    }
+    pub fn history(&mut self, handle: &str, rows: &[Submission], now: i64) -> Result<()> {
+        let tx = self.0.transaction()?;
+        for s in rows {
+            tx.execute(
+                "INSERT INTO submissions VALUES(?,?,?,?) ON CONFLICT(handle,id)
+                DO UPDATE SET submission=excluded.submission,observed=excluded.observed",
+                params![handle, s.id, encode(s)?, now],
+            )?;
+        }
+        tx.execute(
+            "UPDATE profiles SET history_at=? WHERE handle=?",
+            params![now, handle],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+    pub fn catalog(&mut self, rows: &[Problem], now: i64) -> Result<()> {
+        let tx = self.0.transaction()?;
+        tx.execute("DELETE FROM problems", [])?;
+        {
+            let mut insert = tx.prepare("INSERT INTO problems(problem) VALUES(?)")?;
+            for row in rows {
+                insert.execute([encode(row)?])?;
+            }
+        }
+        tx.execute("UPDATE settings SET catalog_at=?", [now])?;
+        tx.commit()?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    #[ignore = "explicit public network check with FORCES_TEST_HANDLE"]
+    fn public_reads() {
+        use crate::sync::{Refresh, refresh};
+        let mut db = Store::init(Connection::open_in_memory().unwrap()).unwrap();
+        refresh(
+            &mut db,
+            Refresh::Account(std::env::var("FORCES_TEST_HANDLE").unwrap()),
+        )
+        .unwrap();
+        refresh(&mut db, Refresh::Catalog).unwrap();
+        let data = db.snapshot(0).unwrap();
+        assert!(data.profile.is_some() && data.total > 0 && data.history_at.is_some());
+        println!(
+            "{} problems, {} recent submissions",
+            data.total,
+            data.submissions.len()
+        );
+    }
+}
+
+#[cfg(test)]
+mod persistence {
+    use super::*;
+    #[test]
+    fn rejects_newer_databases() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("PRAGMA user_version=9").unwrap();
+        assert!(matches!(Store::init(db), Err(Error::Storage)));
+    }
+
+    #[test]
+    fn restart_rejudge_and_switch() {
+        let dir = std::env::temp_dir().join(format!("forces-test-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("test.sqlite");
+        let open = || Store::init(Connection::open(&path).unwrap()).unwrap();
+        let mut store = open();
+        let original: Profile = parse(r#"{"handle":"Example"}"#.into()).unwrap();
+        let other: Profile = parse(r#"{"handle":"Other"}"#.into()).unwrap();
+        store.profile(&original, 1).unwrap();
+        let problem = r#"{"index":"A2","name":"Example"}"#;
+        store.catalog(&[parse(problem.into()).unwrap()], 2).unwrap();
+        let data = serde_json::json!({"id":17,"problem":serde_json::from_str::<serde_json::Value>(problem).unwrap(),
+          "creationTimeSeconds":10,"programmingLanguage":"Python","testset":"TESTS","verdict":"TESTING"});
+        for (t, v) in [(3, "TESTING"), (4, "OK")] {
+            let row = parse(data.to_string().replace("TESTING", v)).unwrap();
+            store.history("Example", &[row], t).unwrap();
+        }
+        store.history("Example", &[], 5).unwrap();
+        store.defer(1234).unwrap();
+        drop(store);
+        let mut store = open();
+        let saved = store.snapshot(0).unwrap();
+        assert_eq!(saved.profile.unwrap().handle, "Example");
+        assert_eq!(saved.total, 1);
+        assert_eq!(saved.history_at, Some(5));
+        assert_eq!(saved.submissions.len(), 1);
+        assert_eq!(saved.submissions[0].observed, 4);
+        assert!(encode(&saved.submissions[0]).unwrap().contains("\"OK\""));
+        assert_eq!(store.next_request().unwrap(), 1234);
+        store.profile(&other, 6).unwrap();
+        assert!(store.snapshot(0).unwrap().submissions.is_empty());
+        drop(store);
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+}

@@ -1,4 +1,14 @@
-# Provisional architecture
+# Forces architecture
+
+## Implemented foundation
+
+- The Tauri 2 main window loads bundled assets in release builds. React presentation in src/main.tsx uses the shadcn/ui button, Tailwind and the cache hook in src/state.ts. Only the local main window has the generated snapshot and synchronize permissions. No SQL, arbitrary network, file or shell bridge is exposed.
+- Rust domain types keep only display fields. api.rs performs three fixed HTTPS reads with timeouts, disabled redirects, response limits and typed envelopes. The only identity is a validated current public handle. No authentication or session module runs. Future signed reads, web sessions, editor integration and execution remain separate trust boundaries.
+- main.rs dispatches blocking operations off the UI thread. A database mutex rejects concurrent operations as busy. sync.rs sequences user-initiated refreshes and enforces 2.2 seconds of spacing, including a persisted deadline after completion. Throttle responses pause reads for at least 30 seconds or longer per Retry-After. There are no automatic retries. Errors cross IPC and reach stderr as fixed codes only.
+- store.rs owns bundled SQLite, exclusive locking, transactional schema migration and cache replacement. Unknown schema versions stop startup. One settings row selects the active profile and records global timing. Account and history writes commit separately. If history fails, the validated profile remains usable and the previous history timestamp remains visible. Catalog pages contain up to 50 problems in API order. Observations are keyed by current handle and submission ID. Missing rows do not imply deletion. A renamed or recycled handle has no guaranteed identity continuity.
+- System close ends the single-window app. No background service or startup sync. All later design notes below are provisional, including automatic scheduling, richer history, cache management and recovery.
+
+## Earlier design and remaining constraints
 
 Production choices remain provisional after the [Phase 1 experiments](docs/research/POC_RESULTS.md). Start from the [Phase 0 decision](docs/research/FEASIBILITY.md). Codeforces remains the sole authority for remote judging. Forces is a local desktop client without a hosted intermediary.
 

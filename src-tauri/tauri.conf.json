@@ -1,0 +1,18 @@
+{
+  "productName": "Forces",
+  "identifier": "app.forces.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{"label":"main","title":"Forces","width":1040,"height":720,"minWidth":720,"minHeight":510}],
+    "security": {
+      "csp":"default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'",
+      "capabilities":[{"identifier":"public-reader","windows":["main"],"permissions":["allow-snapshot","allow-synchronize"]}]
+    }
+  },
+  "bundle":{"active":false}
+}

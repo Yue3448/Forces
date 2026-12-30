@@ -1,6 +1,6 @@
 # Provisional roadmap
 
-Phase 0 is complete. [Phase 1 results](docs/research/POC_RESULTS.md) leave the primary workflow blocked. Hold Phase 2 pending a viable permitted route and explicit direction.
+Phase 0 is complete. [Phase 1 results](docs/research/POC_RESULTS.md) leave the primary workflow blocked. Explicit direction authorized the narrower Phase 2 public desktop foundation. See [verified progress](PROGRESS.md). The broader practice workflow remains gated.
 
 ## Remaining Phase 1 gates
 
@@ -23,8 +23,12 @@ The original test plan below defines the broader pass conditions. Partial experi
 |6. Native reading preserves meaning|Use synthetic multilingual tables, diagrams, formulas, blank sample lines, interaction protocols and hostile markup offline. Compare typed output to fixtures.|Exact sample bytes under documented normalization, no execution or unexpected requests, explicit fallback on missing content. Live retrieval remains permission-gated.|
 |7. Sync stays within limits|Test the queue with a fake clock and concurrent reads, then a small permitted anonymous read if needed.|Spacing, deduplication, offline recovery and stale indicators survive failures. Avoid production stress testing.|
 
+## Phase 2 · Application foundation
+
+Implemented public tracking, problem metadata, recent submissions, local persistence and the standalone desktop build. Keep authorization, website interaction, execution and editor work outside this phase.
+
 ## Later phases
 
-- **Phase 2 — practice MVP.** Public catalog, filters, progress, editor, manual cases, gated Python execution, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
+- **Deferred practice MVP.** Public catalog, filters, progress, editor, manual cases, gated Python execution, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
 - **Phase 3 — distribution.** Test native packages, migrations, update integrity, privacy and accessibility on supported systems. Publish packages only after explicit release approval.
 - **Phase 4 — optional integrations.** Reassess sanctioned reading or submission, signed reads, additional runtimes and WakaTime independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.

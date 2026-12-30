@@ -1,0 +1,41 @@
+@import "tailwindcss" source("./");
+@theme {
+  --color-primary: var(--color-teal-800);
+  --color-primary-foreground: white;
+  --color-background: white;
+  --color-accent: var(--color-teal-50);
+  --color-accent-foreground: var(--color-teal-950);
+  --color-ring: var(--color-teal-600);
+}
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 text-sm;
+  }
+  aside {
+    @apply sticky top-0 h-screen;
+  }
+  button {
+    @apply cursor-pointer border-slate-300;
+  }
+  section,
+  table {
+    @apply w-full bg-white border border-slate-200 mt-4;
+  }
+  section {
+    @apply p-6 rounded-xl;
+  }
+  p,
+  dt {
+    @apply text-slate-600 leading-relaxed;
+  }
+  th,
+  td {
+    @apply p-3 border-b border-slate-200 text-left wrap-anywhere;
+  }
+  th {
+    @apply bg-slate-100 font-semibold;
+  }
+  td p {
+    @apply text-xs mt-1;
+  }
+}
