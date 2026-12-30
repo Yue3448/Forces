@@ -8,6 +8,8 @@
 
 Optimized Tauri --no-bundle build, TypeScript, Vite, ESLint, Prettier, rustfmt, Clippy, 10 Vitest, 8 offline Rust, one opt-in Rust network check and 4 Python tests passed. Four host Python checks skipped. No signed reads, website sessions or submission actions. No distribution or push.
 
+**Native desktop verification · 2026-12-30.** Restarted the rebuilt release on Niri/Wayland with the existing desktop data directory and preferences. Used Track handle in Home with the requested public handle. Home displayed the profile and 50 recent observations. Settings showed 11,652 cached problems and confirmed the profile, history and problemset update at 20:42 local time. The footer showed Sync OK. Returned to Home and left Forces running. No sign-in or settings changes.
+
 ## Phase 5 · Integrations, settings and extensibility
 
 Implemented the [Phase 5 design and technical record](docs/PHASE5.md), seven persistent settings categories, About and credits, keyboard conflict checks, internal events, opt-in WakaTime and local Python and Kotlin adapters. CodeMirror ships with the release. Codeforces remains the sole official judge. Rechecked the [introduction](https://codeforces.com/apiHelp), [methods](https://codeforces.com/apiHelp/methods), [objects](https://codeforces.com/apiHelp/objects), [crawler rules](https://codeforces.com/robots.txt) and [terms](https://codeforces.com/terms) on 2026-12-30. [General](https://codeforces.com/blog/entry/4088) and [AI](https://codeforces.com/blog/entry/133941) round articles were inaccessible again. No round targeted, website automation, login, live submission, new Codeforces access or external inquiry. Phase 3 remains blocked.
