@@ -9,6 +9,8 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       "no-undef": "off",
+      "no-unused-vars": "off",
+      "@typescript-eslint/no-unused-vars": "error",
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
     },

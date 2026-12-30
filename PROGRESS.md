@@ -1,5 +1,15 @@
 # Project status · 2026-12-30
 
+## Phase 4 · Desktop design and local practice
+
+Implemented the [design system](DESIGN.md), Home, catalog filters and keyboard navigation, observed analytics, Notebook and a resizable local text workspace. Existing public requests, timing, manual refresh and access boundaries remain unchanged. The cache retains topic tags on refresh. WebKit storage holds personal work separately from observations.
+
+Rechecked the [API introduction](https://codeforces.com/apiHelp), [objects](https://codeforces.com/apiHelp/objects), [methods](https://codeforces.com/apiHelp/methods), [terms](https://codeforces.com/terms) and [crawler directives](https://codeforces.com/robots.txt) on 2026-12-30. The two round rule pages linked below remained inaccessible. No new remote workflow, website automation, login, live submission or inquiry.
+
+**Verification on Arch Linux.** Production Tauri build with --no-bundle, TypeScript, Vite, ESLint, Prettier, rustfmt, Clippy, 5 Vitest, 6 Rust and 11 Python tests passed. Skipped the opt-in network test and four host runner checks. Inspected release WebKitGTK screenshots on a private Xvfb display at 1366×768 and 1920×1080 with a synthetic SQLite cache. Checked dark onboarding with empty storage, populated Home, keyboard search and row navigation, command palette, light theme, Analytics, Focus Mode, draft input, pointer resizing, local comparison disclosure and Notebook. Reopened the app and verified theme, split, draft, bookmark and revision persistence.
+
+**Limits.** No live refresh retest, assistive technology audit, native Wayland or Ubuntu check. Analytics describe a partial sample across participation modes. Phase 3 remains blocked. Statement text is user entered, local tests only compare pasted output, and submission stays manual outside the app. No automated execution, authenticated integration or draft attribution.
+
 ## Phase 3 · Stopped before implementation
 
 The first blocked step is reading a complete problem inside Forces. The [API introduction](https://codeforces.com/apiHelp), [method catalog](https://codeforces.com/apiHelp/methods) and [object definitions](https://codeforces.com/apiHelp/objects) reviewed on 2026-12-30 describe problem metadata and visible submissions. I found no documented statement body, website login exchange or solution submission method. The existing Rust adapter reads only `user.info`, `problemset.problems` and `user.status`. A history entry cannot establish which draft was sent.

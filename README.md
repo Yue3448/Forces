@@ -4,9 +4,13 @@ A personal, non-commercial Linux desktop client for public Codeforces profiles, 
 
 ## Using Forces
 
-Enter a current Codeforces handle in Profile. The app retrieves public profile data and the latest 50 visible submissions, then downloads the problemset if absent. Change handle switches the active profile after validation. Refresh account and Refresh catalog are independent. There is no password, sign-in or ownership verification.
+Enter a current Codeforces handle on Home. The app retrieves public profile data and the latest 50 visible submissions, then downloads the problemset if absent. Change handle switches the active profile after validation. Refresh account and Refresh catalog are independent. There is no password, sign-in or ownership verification.
 
-Restarting loads the cache without network requests. Check the displayed timestamps before relying on a result. An older submission may have changed since its last observation. The problemset contains metadata only. There is no editor, execution, website session or submission feature.
+Restarting loads the cache without network requests. Check the displayed timestamps before relying on a result. An older submission may have changed since its last observation. Refresh the catalog and account once after upgrading to populate tags. Home and Analytics cover up to 50 cached observations, so counts, streaks and trends may be incomplete. See [Design and metric definitions](DESIGN.md).
+
+Press Ctrl K for commands or Alt 1–6 for pages. Search the problemset with / and use Down and Enter to open a problem. The workspace accepts your own statement text, notes and plain-text drafts. Drag the divider or use its arrow keys. Ctrl Shift F toggles Focus Mode. Expand Local test to compare two pasted outputs exactly. Use Select draft and Ctrl+C to copy your work. Read and submit manually on Codeforces in your browser. Forces has no website session, submission service or code execution. History cannot identify a draft.
+
+Notebook holds bookmarks, revision items, independent or assisted solve marks and local work. Guests and tracked handles have separate collections. Tracking a handle does not restrict access to its local collection.
 
 ## Build locally
 
@@ -47,6 +51,6 @@ Use `npm run format` at the root and `cargo fmt` inside src-tauri to format. For
 
 ## Local data
 
-The application stores the active handle, public observations and request timing in `$XDG_DATA_HOME/app.forces.desktop/forces.sqlite3` (normally under ~/.local/share). Previous profiles remain cached. Data is readable by the local user. To reset, close Forces, then move the app data directory aside. Avoid doing so during a rate-limit cooldown.
+The application stores the active handle, public observations and request timing in `$XDG_DATA_HOME/app.forces.desktop/forces.sqlite3` (normally under ~/.local/share). Previous profiles remain cached. Drafts, personal notes, pasted text, learning marks and preferences use WebKit local storage for the app origin, separately from SQLite. This storage is unencrypted, quota-limited and may be cleared with website data. Keep separate copies of important work and never enter secrets. Data is readable by the local user. To reset the SQLite cache, close Forces, then move the app data directory aside. Avoid doing so during a rate-limit cooldown.
 
 See [progress](PROGRESS.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [feasibility](docs/research/FEASIBILITY.md) and [Phase 1 results](docs/research/POC_RESULTS.md). The adapted [shadcn/ui button](https://ui.shadcn.com/r/styles/new-york-v4/button.json) carries its [MIT license](src/components/ui/LICENSE.md).

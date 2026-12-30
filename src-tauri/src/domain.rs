@@ -14,6 +14,8 @@ pub struct Profile {
 pub struct Problem {
     contest_id: Option<u64>,
     index: String,
+    #[serde(default)]
+    tags: Vec<String>,
     name: String,
     rating: Option<i32>,
 }

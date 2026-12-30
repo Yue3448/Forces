@@ -1,13 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 
-type Problem = {
+export type Problem = {
   contestId: number | null;
   index: string;
+  tags?: string[];
   name: string;
   rating: number | null;
 };
-type Submission = {
+export type Submission = {
   id: number;
   problem: Problem;
   creationTimeSeconds: number;
@@ -15,7 +16,7 @@ type Submission = {
   verdict: string | null;
   testset: string;
 };
-type Snapshot = {
+export type Snapshot = {
   profile: {
     handle: string;
     rank: string | null;
@@ -61,48 +62,46 @@ export function useCache() {
   const [data, setData] = useState<Snapshot>();
   const [busy, setBusy] = useState("Loading cache…");
   const [error, setError] = useState("");
-  const [page, setPage] = useState(0);
 
-  async function load(target: number) {
-    const result = await invoke<Snapshot>("snapshot", { page: target });
+  async function load() {
+    const result = await invoke<Snapshot>("snapshot");
     setData(result);
-    setPage(target);
     return result;
   }
   useEffect(() => {
-    void load(0)
+    void load()
       .catch((e) => setError(message(e)))
       .finally(() => setBusy(""));
   }, []);
-  async function update(action: number | { Account: string } | "Catalog") {
+  async function update(action: "Cache" | { Account: string } | "Catalog") {
     if (busy) return;
     setError("");
     setBusy(
-      typeof action === "number"
+      action === "Cache"
         ? "Loading cache…"
         : action === "Catalog"
           ? "Updating problemset…"
           : "Updating profile and history…",
     );
     try {
-      if (typeof action === "number") {
-        await load(action);
+      if (action === "Cache") {
+        await load();
         return;
       }
       await invoke("synchronize", { request: action });
-      const next = await load(0);
+      const next = await load();
       if (action !== "Catalog" && !next.catalog_at) {
         setBusy("Downloading problemset…");
         await invoke("synchronize", { request: "Catalog" });
-        await load(0);
+        await load();
       }
       return true;
     } catch (e) {
       setError(message(e));
-      await load(page).catch(() => setError(message("Storage")));
+      await load().catch(() => setError(message("Storage")));
     } finally {
       setBusy("");
     }
   }
-  return { data, busy, error, page, update };
+  return { data, busy, error, update };
 }

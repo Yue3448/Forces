@@ -35,8 +35,12 @@ Implemented public tracking, problem metadata, recent submissions, local persist
 2. Validate an authorized login and submission path in the target runtime, including session isolation, expiry and logout. Require a reliable receipt to link an explicit attempt to an official ID. An uncertain send must remain unresolved. Any real submission test requires separate explicit approval.
 3. Before enabling local runs, verify the resource and cleanup checks above. Test bundled Monaco workers offline before relying on the editor.
 
+## Phase 4 · Visual design and user experience
+
+Explicitly authorized the public-data interface, personal learning tools and local text workspace independently of Phase 3. See [design](DESIGN.md) and [verification](PROGRESS.md). The Phase 3 gates still apply.
+
 ## Later work
 
-- **Deferred practice MVP.** Public catalog, filters, progress, editor, manual cases, gated Python execution, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
+- **Deferred practice MVP.** Full statement support, advanced editor, executable cases, gated Python execution, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
 - **Distribution.** Test native packages, migrations, update integrity, privacy and accessibility on supported systems. Publish packages only after explicit release approval.
-- **Phase 4 — optional integrations.** Reassess sanctioned reading or submission, signed reads, additional runtimes and WakaTime independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.
+- **Optional integrations.** Reassess sanctioned reading or submission, signed reads, additional runtimes and WakaTime independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.

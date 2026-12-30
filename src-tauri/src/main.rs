@@ -30,8 +30,8 @@ async fn worker<T: Send + 'static>(
 }
 
 #[tauri::command]
-async fn snapshot(db: State<'_, Database>, page: u32) -> Result<Snapshot> {
-    worker(db, move |s| s.snapshot(page)).await
+async fn snapshot(db: State<'_, Database>) -> Result<Snapshot> {
+    worker(db, move |s| s.snapshot()).await
 }
 
 #[tauri::command]

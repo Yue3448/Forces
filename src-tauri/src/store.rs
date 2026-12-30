@@ -54,7 +54,7 @@ impl Store {
         Ok(())
     }
 
-    pub fn snapshot(&self, page: u32) -> Result<Snapshot> {
+    pub fn snapshot(&self) -> Result<Snapshot> {
         let (data, profile_at, history_at, catalog_at, total): (Option<String>, _, _, _, _) =
             self.0.query_row(
                 "SELECT profile,fetched,history_at,catalog_at,(SELECT count(*) FROM problems)
@@ -64,9 +64,9 @@ impl Store {
             )?;
         let mut query = self
             .0
-            .prepare("SELECT problem FROM problems ORDER BY position LIMIT 50 OFFSET ?")?;
+            .prepare("SELECT problem FROM problems ORDER BY position")?;
         let problems = query
-            .query_map([i64::from(page) * 50], |r| r.get(0))?
+            .query_map([], |r| r.get(0))?
             .map(|r| parse(r?))
             .collect::<Result<_>>()?;
         let mut history = self.0.prepare(
@@ -150,7 +150,7 @@ mod tests {
         )
         .unwrap();
         refresh(&mut db, Refresh::Catalog).unwrap();
-        let data = db.snapshot(0).unwrap();
+        let data = db.snapshot().unwrap();
         assert!(data.profile.is_some() && data.total > 0 && data.history_at.is_some());
         println!(
             "{} problems, {} recent submissions",
@@ -163,6 +163,19 @@ mod tests {
 #[cfg(test)]
 mod persistence {
     use super::*;
+    #[test]
+    fn catalog_snapshot_includes_all_pages_and_legacy_rows() {
+        let mut store = Store::init(Connection::open_in_memory().unwrap()).unwrap();
+        let mut rows: Vec<Problem> = (0..50)
+            .map(|_| parse(r#"{"index":"A","name":"Legacy"}"#.into()).unwrap())
+            .collect();
+        rows.push(parse(r#"{"index":"B","name":"New","tags":["graphs"]}"#.into()).unwrap());
+        store.catalog(&rows, 1).unwrap();
+        let snapshot = store.snapshot().unwrap();
+        assert_eq!(snapshot.problems.len(), 51);
+        assert!(encode(&snapshot.problems[50]).unwrap().contains("graphs"));
+    }
+
     #[test]
     fn rejects_newer_databases() {
         let db = Connection::open_in_memory().unwrap();
@@ -192,7 +205,7 @@ mod persistence {
         store.defer(1234).unwrap();
         drop(store);
         let mut store = open();
-        let saved = store.snapshot(0).unwrap();
+        let saved = store.snapshot().unwrap();
         assert_eq!(saved.profile.unwrap().handle, "Example");
         assert_eq!(saved.total, 1);
         assert_eq!(saved.history_at, Some(5));
@@ -201,7 +214,7 @@ mod persistence {
         assert!(encode(&saved.submissions[0]).unwrap().contains("\"OK\""));
         assert_eq!(store.next_request().unwrap(), 1234);
         store.profile(&other, 6).unwrap();
-        assert!(store.snapshot(0).unwrap().submissions.is_empty());
+        assert!(store.snapshot().unwrap().submissions.is_empty());
         drop(store);
         std::fs::remove_file(path).unwrap();
         std::fs::remove_dir(dir).unwrap();
