@@ -1,6 +1,15 @@
 # Provisional roadmap
 
-Phase 0 is complete. Further work requires explicit direction. These are decision gates, not implementation commitments.
+Phase 0 is complete. [Phase 1 results](docs/research/POC_RESULTS.md) leave the primary workflow blocked. Hold Phase 2 pending a viable permitted route and explicit direction.
+
+## Remaining Phase 1 gates
+
+1. Establish permission for the desired reading and submission workflow. Confirm allowed routes, client identification, rates, retention, attribution, embedded sessions and authoritative receipts separately. No inquiry sent.
+2. Compare authorized real statements with typed output and exercise interactive authentication in an isolated target engine. Require separate authorization for a single practice submission and verify the receipt against visible history.
+3. Extend the Arch runner checks to enforced resource ceilings, cancellation, crash recovery and stock Ubuntu. Test WebKitGTK storage separation and editor packaging independently.
+4. Extend the single-client tests to request coalescing, offline recovery, overlapping history pages, rejudges and stale data. Keep ambiguous attempts unresolved.
+
+The original test plan below defines the broader pass conditions. Partial experiments leave the corresponding gates open.
 
 ## Phase 1 · Small experiments
 

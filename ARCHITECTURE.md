@@ -1,6 +1,14 @@
 # Provisional architecture
 
-All decisions below await validation. Start from the [Phase 0 decision](docs/research/FEASIBILITY.md). Codeforces remains the sole authority for remote judging. Forces is a local desktop client without a hosted intermediary.
+Production choices remain provisional after the [Phase 1 experiments](docs/research/POC_RESULTS.md). Start from the [Phase 0 decision](docs/research/FEASIBILITY.md). Codeforces remains the sole authority for remote judging. Forces is a local desktop client without a hosted intermediary.
+
+## Phase 1 constraints
+
+- Keep one anonymous API scheduler in the native core. The experimental Python client serializes a single process. Add deduplication, persistent coverage and stale observations before relying on it for history.
+- A public handle and a local identity confirmation cannot authorize a send. Keep website cookies in the browser. Secret Service passed a session-only test for possible future signed reads. Keep those credentials separate.
+- Keep the receipt ledger independent of caches. Record the UTF-8 revision digest before handoff and require explicit ID selection with matching party, problem, mode and language. Never infer a send from a recent result. Retain the raw testset and provisional status.
+- Treat the typed import as an offline experiment. Live content and submission need sanctioned interfaces to satisfy the product goal. Browser handoff remains a fallback subject to a scope decision.
+- Consider transient systemd user services for job cgroups with bubblewrap inside them. Report supervisor stop reason separately from launcher exit code. Require enforced controllers, verified cleanup and distro tests before enabling Run.
 
 ## Components and trust boundaries
 
