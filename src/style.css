@@ -767,3 +767,17 @@ input[type="checkbox"] {
 .stderr {
   color: var(--red);
 }
+.sync-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 16px;
+  color: var(--gold);
+  font-size: 13px;
+}
+footer span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

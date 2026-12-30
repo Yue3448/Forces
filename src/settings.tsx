@@ -38,6 +38,8 @@ export function Settings({
   total,
   clear,
   status,
+  diagnostics,
+  syncAll,
   initial,
 }: {
   prefs: Preferences;
@@ -49,6 +51,8 @@ export function Settings({
   total: number;
   clear: () => void;
   status: string;
+  diagnostics: string;
+  syncAll?: () => void;
   initial: Section;
 }) {
   const [section, show] = useState<Section>(initial);
@@ -289,6 +293,17 @@ export function Settings({
               <button onClick={changeHandle}>Change handle</button>,
               "Public tracking only · No authenticated session",
             )}
+            {row(
+              "Public API diagnostics",
+              <button disabled={!syncAll} onClick={syncAll}>
+                Sync all
+              </button>,
+              diagnostics,
+            )}
+            <p>
+              Sync all refreshes the profile, recent submissions and problemset.
+              HTTPS uses system trust and the app’s proxy environment.
+            </p>
             <h2>WakaTime</h2>
             {row(
               cli || "Checking CLI…",

@@ -64,7 +64,15 @@ function App() {
     </main>
   );
 }
-function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
+function Desktop({
+  data,
+  busy,
+  error,
+  update,
+  connection,
+  diagnostics,
+  dismiss,
+}: Cache & { data: Snapshot }) {
   const user = data.profile,
     scope = user?.handle.toLowerCase() ?? "@guest";
   const [journal, write, failed] = useStored<Journal>("journal." + scope, {});
@@ -360,7 +368,12 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
             </div>
           </header>
         )}
-        {error && <div role="alert">{error} Showing cached data.</div>}
+        {error && (
+          <div className="sync-note" role="status">
+            {error}
+            <button onClick={dismiss}>Dismiss</button>
+          </div>
+        )}
         {(prefError || failed || themeError || rangeError || lastError) && (
           <div role="alert">
             Local changes could not be saved. Copy your work before leaving.
@@ -369,8 +382,15 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
         <main key={page} tabIndex={-1}>
           {page === "Settings" && (
             <Settings
+              key={initial}
               {...{ prefs, set, theme, switchTheme, initial }}
               status={indicator}
+              diagnostics={diagnostics}
+              syncAll={
+                user && !busy
+                  ? () => void update({ Account: user.handle }, "always")
+                  : undefined
+              }
               account={user?.handle}
               total={data.total}
               changeHandle={() => {
@@ -619,8 +639,19 @@ function Desktop({ data, busy, error, update }: Cache & { data: Snapshot }) {
         </main>
         <footer role="status">
           <Database />
-          {busy || "Local cache"} · {user?.handle ?? "Guest"}
-          <span>{user && "Profile updated " + date(data.profile_at)}</span>
+          <button
+            className="tracker"
+            title={diagnostics}
+            onClick={() => {
+              go("Settings");
+              category("Integrations");
+            }}
+          >
+            {busy || connection}
+          </button>
+          <span>
+            {user ? user.handle + " · " + date(data.profile_at) : "Guest"}
+          </span>
           <button
             className="tracker"
             onClick={() => {

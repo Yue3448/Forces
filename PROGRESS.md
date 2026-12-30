@@ -1,5 +1,13 @@
 # Project status · 2026-12-30
 
+## Phase 5 · Public sync reliability
+
+[Investigation and limits](docs/CONNECTIVITY.md). The old 8 s connect deadline was shorter than an observed 16.1 s TLS setup interval on the desktop history path. A controlled 10 s resolver delay also reproduced Offline. The prior error mapping discarded the exact cause of the original incident. Public reads now share a native client, allow 20 s to connect and 60 s per request, and retry selected transient failures once through the existing scheduler. Added Sync all, a last-operation indicator, dismissible cache-aware errors and sanitized diagnostics under Settings → Integrations. No change to public access scope or TLS verification.
+
+**Arch checks.** Real curl profile request returned HTTP 200. Native sync with connection reuse loaded the requested profile, 50 recent submissions and 11,652 problems in 5.48 s. Tested release onboarding and Sync all with temporary WebKitGTK dependencies, private Xvfb and isolated storage. Reopened the populated cache with a refused loopback HTTPS proxy. Settings showed the affected method, proxy failure and one attempt. Verified unchanged profile, history and catalog timestamps and counts. No user database edits or system network changes.
+
+Optimized Tauri --no-bundle build, TypeScript, Vite, ESLint, Prettier, rustfmt, Clippy, 10 Vitest, 8 offline Rust, one opt-in Rust network check and 4 Python tests passed. Four host Python checks skipped. No signed reads, website sessions or submission actions. No distribution or push.
+
 ## Phase 5 · Integrations, settings and extensibility
 
 Implemented the [Phase 5 design and technical record](docs/PHASE5.md), seven persistent settings categories, About and credits, keyboard conflict checks, internal events, opt-in WakaTime and local Python and Kotlin adapters. CodeMirror ships with the release. Codeforces remains the sole official judge. Rechecked the [introduction](https://codeforces.com/apiHelp), [methods](https://codeforces.com/apiHelp/methods), [objects](https://codeforces.com/apiHelp/objects), [crawler rules](https://codeforces.com/robots.txt) and [terms](https://codeforces.com/terms) on 2026-12-30. [General](https://codeforces.com/blog/entry/4088) and [AI](https://codeforces.com/blog/entry/133941) round articles were inaccessible again. No round targeted, website automation, login, live submission, new Codeforces access or external inquiry. Phase 3 remains blocked.

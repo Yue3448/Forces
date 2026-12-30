@@ -8,6 +8,8 @@ Yue3448 created the concept, directed the product and tested it. OpenAI Codex im
 
 Enter a current Codeforces handle on Home. The app retrieves public profile data and the latest 50 visible submissions, then downloads the problemset if absent. Change handle switches the active profile after validation. Refresh account and Refresh catalog are independent. There is no password, sign-in or ownership verification.
 
+Click the sync status in the footer to open Settings → Integrations. **Sync all** explicitly refreshes the active profile, recent history and catalog. The status reports the last operation this session. A successful account refresh can leave an older catalog in place. Failure details identify the affected request and whether cached data is available. See [connectivity checks and limitations](docs/CONNECTIVITY.md).
+
 Restarting loads the cache without network requests. Check the displayed timestamps before relying on a result. An older submission may have changed since its last observation. Refresh the catalog and account once after upgrading to populate tags. Home and Analytics cover up to 50 cached observations, so counts, streaks and trends may be incomplete. See [Design and metric definitions](DESIGN.md).
 
 Press Ctrl K for commands or Alt 1–7 for pages. Search the problemset with / and use Down and Enter to open a problem. The workspace accepts your own statement text, notes and plain-text drafts. Drag the divider or use its arrow keys. Ctrl Shift F toggles Focus Mode. Expand Local test to compare two pasted outputs exactly. Use Select draft and Ctrl+C to copy your work. Read and submit manually on Codeforces in your browser. Forces has no website session or submission service. History cannot identify a draft.
