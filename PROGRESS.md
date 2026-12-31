@@ -1,5 +1,9 @@
 # Project status · 2026-12-31
 
+## Phase 5 · Installed clipboard release
+
+Updated the user-local Arch installation to the release built from e8de45c. Confirmed byte-for-byte equality with the optimized executable. Launched the installed desktop entry through gtk-launch and verified the Forces window on Niri/Wayland belonged to the installed executable. Desktop validation passed with the existing multiple-category hint.
+
 ## Phase 5 · Clipboard statement import
 
 Workspace now accepts an explicit paste, previews editable Markdown and saves the selected language version in SQLite schema 3. Reviewed sample pairs open in Local test with personal cases retained. [User workflow](README.md#read-a-local-statement-and-run-samples) · [format decisions and limitations](docs/research/PROBLEM_RETRIEVAL.md#manual-clipboard-import--2026-12-31).
