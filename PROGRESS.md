@@ -1,5 +1,15 @@
 # Project status · 2026-12-31
 
+## Phase 5 · Clipboard statement import
+
+Workspace now accepts an explicit paste, previews editable Markdown and saves the selected language version in SQLite schema 3. Reviewed sample pairs open in Local test with personal cases retained. [User workflow](README.md#read-a-local-statement-and-run-samples) · [format decisions and limitations](docs/research/PROBLEM_RETRIEVAL.md#manual-clipboard-import--2026-12-31).
+
+**Arch desktop checks.** Ran the standalone release against isolated guest storage and synthetic clipboard owners. On private X11 (Xvfb), the owner received zero payload requests on opening Workspace, then one HTML request after Ctrl+Shift+V with both HTML and text available. Verified Markdown editing, exact clipboard copy, offline restart, sample correction and transfer, plain-only re-import via the button and cancellation. The saved journal retained the original notes, draft and personal case. Checked a Russian interface displaying an English copy, cancelling the delete dialog, then confirming removal. A private default HTTPS handler received exactly the selected problem URL. On a nested Niri Wayland session the release previewed a synthetic HTML offer from wl-copy.
+
+**Automated checks.** Passed 22 Vitest tests, 22 offline Rust tests, three Python reader tests, ESLint, Prettier, rustfmt, Clippy, TypeScript, Vite and the optimized Tauri build with `--no-bundle`. The SQLite test migrates a v2 database, edits and reopens it, checks the original text, dates, URL, language and profile isolation, and deletes one version. Skipped the opt-in public API test.
+
+**Limits.** Ubuntu, physical X11, browser-specific selections and live problem fidelity remain unverified. Clipboard sources can lose notation or diagram information before Forces receives them. A reviewed local test is a temporary working copy. A saved statement and its Markdown edits reopen offline. Codeforces integration and submission gates remain as recorded in the roadmap.
+
 ## Phase 5 · Interface language
 
 Settings → General now offers English and Русский through a [bundled language registry](src/languages.ts). The interface preference persists separately from the language of imported statements and drafts. [Design details](DESIGN.md) include the 30px Union Jack and custom azure Russian tricolor.

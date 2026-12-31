@@ -22,7 +22,13 @@ export type Imported = {
 };
 export type Library = { selected?: string; versions: Record<string, Imported> };
 
-function Formula({ tex }: { tex: string }) {
+export function Formula({
+  tex,
+  display = false,
+}: {
+  tex: string;
+  display?: boolean;
+}) {
   const tr = useInterfaceText();
   const node = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -31,6 +37,7 @@ function Formula({ tex }: { tex: string }) {
     try {
       if (tex.length > 4096) throw Error();
       katex.render(tex, target, {
+        displayMode: display,
         trust: false,
         strict: "error",
         maxSize: 20,
@@ -42,11 +49,11 @@ function Formula({ tex }: { tex: string }) {
       target.textContent = tex;
       target.title = tr("Unsupported formula · original TeX");
     }
-  }, [tex, tr]);
+  }, [tex, tr, display]);
   return <span ref={node} />;
 }
 
-function Example({ label, text }: { label: string; text: string }) {
+export function Example({ label, text }: { label: string; text: string }) {
   const tr = useInterfaceText();
   const [message, set] = useState("Copy");
   return (

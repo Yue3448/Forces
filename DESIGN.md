@@ -50,6 +50,12 @@ Use 150ms color and switch transitions, 120ms focus color transitions and a 140m
 
 Show loading, empty and cache failure states explicitly. Preserve test set, observation time and official status in detailed history. Keep local checks and annotations separate. Statement uses a rounded read-only panel with a local version selector, import preview, scrollable content, copyable sample blocks and a secondary official link. Retry appears only on desktop communication failure. Personal text belongs in Notes. Submission remains manual.
 
+## Clipboard statement workflow
+
+The empty Statement panel leads with a rounded clipboard icon, a brief instruction, the primary paste action and its shortcut. **Open in Codeforces** launches the system browser. The selectable official URL and file and Companion controls remain accessible below. In text fields and CodeMirror, keyboard paste goes to the focused editor.
+
+The preview shows the selected language and offers Markdown editing alongside Save and Cancel. A replacement names the affected action explicitly. A saved version has a reading column with section headings, local math, horizontally scrollable code and copyable sample blocks. Source edits can be previewed before saving. Deletion opens a modal for the selected language with Cancel focused. Reviewing examples opens editable input and output fields. Applying them opens Local test with a separate selection for personal data. All controls follow the current English or Russian interface while statement content keeps its original language.
+
 ## Interface language
 
 Settings → General presents English and Русский in a native radio group. Each option has a 30px flag on the left, its native name and a radio indicator on the right. A 12px radius and a light wash of Iris mark the selected row in either theme. The focus ring surrounds the whole option. Tab enters or leaves the group, arrow keys select a language and Space selects the focused option.

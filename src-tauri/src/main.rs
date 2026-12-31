@@ -1,4 +1,5 @@
 mod api;
+mod clipboard;
 mod domain;
 mod statement;
 mod store;
@@ -131,6 +132,11 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             snapshot,
+            clipboard::read_statement_clipboard,
+            clipboard::open_problem_page,
+            store::statements::list_clipboard_statements,
+            store::statements::save_clipboard_statement,
+            store::statements::delete_clipboard_statement,
             statement::statement,
             statement::import_statement,
             statement::receive_samples,

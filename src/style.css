@@ -1277,3 +1277,73 @@ summary:focus-visible,
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+
+.clipboard-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-top: 16px;
+  border-radius: var(--md);
+  color: var(--accent);
+  background: var(--selected);
+}
+.clipboard-statement label {
+  display: block;
+  margin-block: 10px;
+}
+.clipboard-statement .markdown-source {
+  display: block;
+  width: 100%;
+  min-height: 16rem;
+  resize: vertical;
+  font: 13px/1.6 monospace;
+  tab-size: 4;
+}
+.markdown-reading {
+  margin-top: 14px;
+}
+.markdown-reading :is(h1, h2, h3) {
+  line-height: 1.3;
+  margin: 1em 0 0.45em;
+}
+.markdown-reading h1 {
+  font-size: 1.45rem;
+}
+.markdown-reading h2 {
+  font-size: 1.17rem;
+}
+.markdown-reading :is(ul, ol) {
+  padding-inline-start: 1.6em;
+}
+.markdown-reading ul {
+  list-style: disc;
+}
+.markdown-reading ol {
+  list-style: decimal;
+}
+.markdown-reading pre {
+  border-radius: var(--sm);
+  background: var(--base);
+  padding: 10px;
+}
+.markdown-reading hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin-block: 1em;
+}
+.markdown-reading .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.sample-review fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--md);
+  min-width: 0;
+}
+.sample-review textarea {
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+  font-family: monospace;
+}

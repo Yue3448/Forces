@@ -20,6 +20,7 @@ struct Observation {
 }
 
 pub struct Store(Connection);
+pub mod statements;
 
 fn encode(value: &impl Serialize) -> Result<String> {
     serde_json::to_string(value).map_err(|_| Error::Storage)
@@ -33,14 +34,14 @@ impl Store {
         db.busy_timeout(std::time::Duration::from_secs(1))?;
         db.execute_batch("PRAGMA locking_mode=EXCLUSIVE; PRAGMA foreign_keys=ON;")?;
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
-        match tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? {
-            0 => tx.execute_batch(concat!(
-                include_str!("../migrations/001.sql"),
-                include_str!("../migrations/002.sql")
-            ))?,
-            1 => tx.execute_batch(include_str!("../migrations/002.sql"))?,
-            2 => {}
-            _ => return Err(Error::Storage),
+        let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        let migrations = [
+            include_str!("../migrations/001.sql"),
+            include_str!("../migrations/002.sql"),
+            include_str!("../migrations/003.sql"),
+        ];
+        for migration in migrations.get(version as usize..).ok_or(Error::Storage)? {
+            tx.execute_batch(migration)?;
         }
         tx.commit()?;
         Ok(Self(db))

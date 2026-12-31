@@ -18,6 +18,7 @@ import {
   Minimize2,
   Repeat2,
 } from "lucide-react";
+import type { Sample } from "./statement-conversion";
 import type { Library } from "./reader";
 import { useStored, keyOf, type Entry } from "./practice";
 import { problemId, type Problem, type Snapshot } from "./state";
@@ -80,12 +81,15 @@ export function Workspace({
     ? library.versions[library.selected]
     : undefined;
   const [choice, chooseTest] = useState(0);
-  const samples = item?.batch ? item.tests : [];
+  const [reviewed, setReviewed] = useState<Sample[]>([]);
+  const testPanel = useRef<HTMLDetailsElement>(null);
+  const samples = [...reviewed, ...(item?.batch ? item.tests : [])];
   const sample = samples[choice];
   const input = sample?.input ?? e.input;
   const expected = sample?.output ?? e.expected;
   function update(library: Library) {
     chooseTest(0);
+    setReviewed([]);
     return storeLibrary(library);
   }
   const [running, run] = useState(false);
@@ -221,6 +225,12 @@ export function Workspace({
                 <Statement
                   library={library}
                   update={update}
+                  scope={scope}
+                  onTransferTests={(cases) => {
+                    setReviewed(cases);
+                    chooseTest(0);
+                    if (testPanel.current) testPanel.current.open = true;
+                  }}
                   problem={p}
                   notes={() => select("Notes")}
                 />
@@ -302,7 +312,7 @@ export function Workspace({
               )}
             </p>
           )}
-          <details>
+          <details ref={testPanel}>
             <summary>
               {tr("Local test")}{" "}
               {sample

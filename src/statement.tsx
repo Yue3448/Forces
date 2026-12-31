@@ -4,6 +4,13 @@ import { Copy, RefreshCw } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Problem } from "./state";
 
+import type { Sample } from "./statement-conversion";
+const ClipboardStatement = lazy(() =>
+  import("./clipboard-statement").then((m) => ({
+    default: m.ClipboardStatement,
+  })),
+);
+
 import type { Imported, Library } from "./reader";
 const Reader = lazy(() =>
   import("./reader").then((m) => ({ default: m.Reader })),
@@ -220,11 +227,15 @@ function ImportControls({
 export function Statement({
   problem,
   notes,
+  scope,
+  onTransferTests,
   library,
   update,
 }: {
   problem: Problem;
   notes: () => void;
+  scope: string;
+  onTransferTests: (cases: Sample[]) => void;
   library: Library;
   update: (lib: Library) => boolean;
 }) {
@@ -274,25 +285,21 @@ export function Statement({
         <>
           {result.status === "unsupported" ? (
             <>
-              {!library.selected && (
-                <>
-                  <h3>{tr("Official statement unavailable")}</h3>
-                  <p>
-                    {tr(
-                      "The API has no statement text. Import an authorized saved HTML page for offline reading or receive examples from Competitive Companion.",
-                    )}
-                  </p>
-                </>
-              )}
-              <ImportControls {...{ problem, library, update }} />
-              {library.selected && (
-                <Suspense fallback={<p>{tr("Loading local copy…")}</p>}>
-                  <Reader
-                    key={library.selected}
-                    item={library.versions[library.selected]}
-                  />
-                </Suspense>
-              )}
+              <Suspense fallback={<p>{tr("Loading local copy…")}</p>}>
+                <ClipboardStatement {...{ problem, scope, onTransferTests }} />
+              </Suspense>
+              <details open={library.selected ? true : undefined}>
+                <summary>{tr("Files and Competitive Companion")}</summary>
+                <ImportControls {...{ problem, library, update }} />
+                {library.selected && (
+                  <Suspense fallback={<p>{tr("Loading local copy…")}</p>}>
+                    <Reader
+                      key={library.selected}
+                      item={library.versions[library.selected]}
+                    />
+                  </Suspense>
+                )}
+              </details>
               <OfficialLink url={result.url} />
             </>
           ) : (

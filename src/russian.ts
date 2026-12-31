@@ -1,4 +1,39 @@
 export const russian = {
+  "Files and Competitive Companion": "Файлы и Competitive Companion",
+  "Import problem statement": "Импорт условия задачи",
+  "Copy the statement in your browser, then paste it here to preview and save an offline copy.":
+    "Скопируйте условие в браузере и вставьте сюда. Вы сможете проверить текст и сохранить его для работы офлайн.",
+  "Paste from clipboard": "Вставить из буфера обмена",
+  "Re-import": "Импортировать заново",
+  "Open in Codeforces": "Открыть в Codeforces",
+  "Could not open the default browser. Copy the link below.":
+    "Не удалось открыть браузер. Скопируйте ссылку ниже.",
+  "Statement preview": "Предпросмотр условия",
+  "Save only text you have permission to keep. Check the language, formulas and examples.":
+    "Сохраняйте только текст, который вам разрешено хранить. Проверьте язык, формулы и примеры.",
+  "Formatting was incomplete. Review the source before saving.":
+    "Не всё форматирование удалось восстановить. Проверьте исходный текст перед сохранением.",
+  "Edit Markdown": "Редактировать Markdown",
+  "Preview Markdown": "Предпросмотр Markdown",
+  "Markdown source": "Исходный текст Markdown",
+  "Copy Markdown": "Скопировать Markdown",
+  "Open the Markdown source and copy the text.":
+    "Откройте исходный Markdown и скопируйте текст.",
+  "Delete statement": "Удалить условие",
+  "Delete this language version?": "Удалить эту языковую версию?",
+  "Statement deleted": "Условие удалено",
+  "Cannot delete the statement. Try again.":
+    "Не удалось удалить условие. Попробуйте ещё раз.",
+  "Review sample tests": "Проверить примеры",
+  "Use in local test": "Перенести в локальный тест",
+  "Samples added to Local test": "Примеры добавлены в локальный тест",
+  "Saved locally": "Сохранено локально",
+  "Cannot save the statement. Your preview is still open.":
+    "Не удалось сохранить условие. Предпросмотр остаётся открытым.",
+  "No readable clipboard text. Copy up to 1 MiB and try again.":
+    "Не удалось прочитать текст из буфера обмена. Скопируйте до 1 МиБ текста и повторите попытку.",
+  "Cannot read local statements. Retry when sync finishes.":
+    "Не удалось прочитать локальные условия. Повторите попытку после синхронизации.",
   "Reload cache": "Перезагрузить кэш",
   "Browse problemset": "Открыть задачи",
   Commands: "Команды",
