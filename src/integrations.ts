@@ -1,3 +1,4 @@
+import { defaultLocale, type InterfaceLocale } from "./languages";
 import { invoke } from "@tauri-apps/api/core";
 import type { Submission } from "./state";
 export type Language = "Python" | "Kotlin";
@@ -81,6 +82,7 @@ export function chord(e: KeyboardEvent) {
   );
 }
 export const defaults = {
+  interfaceLocale: defaultLocale as InterfaceLocale,
   start: "Home",
   syncOnStart: true,
   catalog: true,

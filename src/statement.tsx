@@ -1,3 +1,4 @@
+import { useInterfaceText } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { Copy, RefreshCw } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -14,11 +15,12 @@ type Availability =
   | { status: "failed" };
 
 function OfficialLink({ url }: { url: string }) {
+  const tr = useInterfaceText();
   const [message, report] = useState("");
   return (
     <div className="official-link">
       <input
-        aria-label="Official problem URL"
+        aria-label={tr("Official problem URL")}
         readOnly
         value={url}
         onFocus={(event) => event.target.select()}
@@ -34,9 +36,9 @@ function OfficialLink({ url }: { url: string }) {
         }}
       >
         <Copy />
-        Copy Codeforces link
+        {tr("Copy Codeforces link")}
       </button>
-      <small role="status">{message}</small>
+      <small role="status">{tr(message)}</small>
     </div>
   );
 }
@@ -51,6 +53,7 @@ function ImportControls({
   update: (lib: Library) => boolean;
 }) {
   const { contestId, index } = problem;
+  const tr = useInterfaceText();
   const [pending, preview] = useState<Imported>();
   const [error, report] = useState("");
   const [busy, setBusy] = useState("");
@@ -123,46 +126,49 @@ function ImportControls({
           }}
         />
         <button disabled={!!busy} onClick={() => file.current?.click()}>
-          {library.selected ? "Refresh from file" : "Import HTML or JSON"}
+          {tr(library.selected ? "Refresh from file" : "Import HTML or JSON")}
         </button>
         <button disabled={!!busy} onClick={() => void load()}>
-          Receive samples
+          {tr("Receive samples")}
         </button>
       </div>
       {busy && (
         <div role="status" className="statement-loading">
-          {busy}
+          {tr(busy)}
           <button
             onClick={() => {
               cancel();
               setBusy("");
             }}
           >
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{tr(error)}</p>}
       {pending && (
         <div className="import-preview">
           <b>{pending.title}</b>
           <p>
-            {pending.tests.length} examples ·{" "}
-            {pending.identified
-              ? "Matching URL"
-              : "No canonical URL · check the problem before saving"}
+            {tr("{count} examples", { count: pending.tests.length })} ·{" "}
+            {tr(
+              pending.identified
+                ? "Matching URL"
+                : "No canonical URL · check the problem before saving",
+            )}
           </p>
           <small>
-            Only save material you have permission to keep. Local senders are
-            unverified.
+            {tr(
+              "Only save material you have permission to keep. Local senders are unverified.",
+            )}
           </small>
           <div className="row">
             <select
-              aria-label="Import language"
+              aria-label={tr("Import language")}
               value={locale}
               onChange={(ev) => choose(ev.target.value)}
             >
-              <option value="unknown">Language unknown</option>
+              <option value="unknown">{tr("Language unknown")}</option>
               <option value="en">English</option>
               <option value="ru">Русский</option>
             </select>
@@ -175,16 +181,16 @@ function ImportControls({
                 preview(undefined);
               }}
             >
-              {versions[version] ? "Replace local copy" : "Save locally"}
+              {tr(versions[version] ? "Replace local copy" : "Save locally")}
             </button>
-            <button onClick={() => preview(undefined)}>Cancel</button>
+            <button onClick={() => preview(undefined)}>{tr("Cancel")}</button>
           </div>
         </div>
       )}
       {library.selected && (
         <div className="row">
           <select
-            aria-label="Local version"
+            aria-label={tr("Local version")}
             value={library.selected}
             onChange={(event) =>
               update({ ...library, selected: event.target.value })
@@ -192,7 +198,7 @@ function ImportControls({
           >
             {Object.keys(versions).map((k) => (
               <option key={k} value={k}>
-                Local · {k}
+                {tr("Local ·")} {k}
               </option>
             ))}
           </select>
@@ -203,7 +209,7 @@ function ImportControls({
               update({ versions: rest, selected: Object.keys(rest)[0] });
             }}
           >
-            Remove local copy
+            {tr("Remove local copy")}
           </button>
         </div>
       )}
@@ -223,6 +229,7 @@ export function Statement({
   update: (lib: Library) => boolean;
 }) {
   const { contestId, index } = problem;
+  const tr = useInterfaceText();
   const [attempt, retry] = useState(0);
   const [result, show] = useState<Availability>();
   useEffect(() => {
@@ -242,15 +249,17 @@ export function Statement({
   return (
     <article className="statement" aria-busy={!result}>
       <small>
-        {[problem.rating ?? "Unrated", ...(problem.tags ?? [])].join(" · ")}
+        {[problem.rating ?? tr("Unrated"), ...(problem.tags ?? [])].join(" · ")}
       </small>
       {!result ? (
         <div role="status" className="statement-loading">
-          Checking statement availability…
+          {tr("Checking statement availability…")}
         </div>
       ) : result.status === "failed" ? (
         <div role="alert">
-          <p>Couldn’t check statement availability in the desktop app.</p>
+          <p>
+            {tr("Couldn’t check statement availability in the desktop app.")}
+          </p>
           <button
             onClick={() => {
               show(undefined);
@@ -258,7 +267,7 @@ export function Statement({
             }}
           >
             <RefreshCw />
-            Retry
+            {tr("Retry")}
           </button>
         </div>
       ) : (
@@ -267,17 +276,17 @@ export function Statement({
             <>
               {!library.selected && (
                 <>
-                  <h3>Official statement unavailable</h3>
+                  <h3>{tr("Official statement unavailable")}</h3>
                   <p>
-                    The API has no statement text. Import an authorized saved
-                    HTML page for offline reading or receive examples from
-                    Competitive Companion.
+                    {tr(
+                      "The API has no statement text. Import an authorized saved HTML page for offline reading or receive examples from Competitive Companion.",
+                    )}
                   </p>
                 </>
               )}
               <ImportControls {...{ problem, library, update }} />
               {library.selected && (
-                <Suspense fallback={<p>Loading local copy…</p>}>
+                <Suspense fallback={<p>{tr("Loading local copy…")}</p>}>
                   <Reader
                     key={library.selected}
                     item={library.versions[library.selected]}
@@ -287,9 +296,9 @@ export function Statement({
               <OfficialLink url={result.url} />
             </>
           ) : (
-            <p>Missing a valid contest ID or index.</p>
+            <p>{tr("Missing a valid contest ID or index.")}</p>
           )}
-          <button onClick={notes}>View personal notes</button>
+          <button onClick={notes}>{tr("View personal notes")}</button>
         </>
       )}
     </article>

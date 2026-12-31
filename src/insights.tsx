@@ -1,3 +1,4 @@
+import { translator, useInterfaceText, useInterfaceLocale } from "./i18n";
 import { useState } from "react";
 import { codeforcesLanguage } from "./integrations";
 import {
@@ -7,9 +8,11 @@ import {
   type Submission,
 } from "./state";
 import { accepted, type Stats } from "./practice";
-export const date = (t: number | null) =>
-  t ? new Date(t).toLocaleString() : "Never";
+import type { InterfaceLocale } from "./languages";
+export const date = (t: number | null, locale: InterfaceLocale) =>
+  t ? new Date(t).toLocaleString(locale) : translator(locale)("Never");
 export function Verdict({ s }: { s: Submission }) {
+  const tr = useInterfaceText();
   return (
     <span
       className={
@@ -21,8 +24,8 @@ export function Verdict({ s }: { s: Submission }) {
       }
     >
       {accepted(s)
-        ? "Accepted"
-        : (s.verdict?.replaceAll("_", " ") ?? "Pending or unknown")}{" "}
+        ? tr("Accepted")
+        : (s.verdict?.replaceAll("_", " ") ?? tr("Pending or unknown"))}{" "}
       <small>· {s.testset}</small>
     </span>
   );
@@ -36,6 +39,8 @@ export function History({
   open: (p: Problem) => void;
   short?: boolean;
 }) {
+  const tr = useInterfaceText();
+  const locale = useInterfaceLocale();
   const [page, setPage] = useState(0);
   const size = 50;
   const pages = Math.ceil(data.submissions.length / size);
@@ -43,9 +48,11 @@ export function History({
   if (!data.submissions.length)
     return (
       <p>
-        {data.history_at
-          ? "No visible submissions."
-          : "Track or refresh a handle to load history."}
+        {tr(
+          data.history_at
+            ? "No visible submissions."
+            : "Track or refresh a handle to load history.",
+        )}
       </p>
     );
   return (
@@ -53,35 +60,35 @@ export function History({
       {!short && pages > 1 && (
         <div className="row">
           <button disabled={!current} onClick={() => setPage(0)}>
-            Newest
+            {tr("Newest")}
           </button>
           <button disabled={!current} onClick={() => setPage(current - 1)}>
-            Previous
+            {tr("Previous")}
           </button>
           <span>
-            Page {current + 1} of {pages}
+            {tr("Page")} {current + 1} {tr("of")} {pages}
           </span>
           <button
             disabled={current === pages - 1}
             onClick={() => setPage(current + 1)}
           >
-            Next
+            {tr("Next")}
           </button>
           <button
             disabled={current === pages - 1}
             onClick={() => setPage(pages - 1)}
           >
-            Oldest
+            {tr("Oldest")}
           </button>
         </div>
       )}
       <table>
         <thead>
           <tr>
-            {!short && <th>Submission</th>}
-            <th>Problem</th>
-            <th>Codeforces verdict</th>
-            {short && <th>Date</th>}
+            {!short && <th>{tr("Submission")}</th>}
+            <th>{tr("Problem")}</th>
+            <th>{tr("Codeforces verdict")}</th>
+            {short && <th>{tr("Date")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -92,7 +99,7 @@ export function History({
                 {!short && (
                   <td>
                     #{s.id}
-                    <p>{date(s.creationTimeSeconds * 1000)}</p>
+                    <p>{date(s.creationTimeSeconds * 1000, locale)}</p>
                   </td>
                 )}
                 <td>
@@ -113,14 +120,18 @@ export function History({
                 </td>
                 <td>
                   <Verdict s={s} />
-                  {!short && <p>Seen {date(observed)}</p>}
+                  {!short && (
+                    <p>
+                      {tr("Seen")} {date(observed, locale)}
+                    </p>
+                  )}
                 </td>
                 {short && (
                   <td>
                     <small>
                       {new Date(
                         s.creationTimeSeconds * 1000,
-                      ).toLocaleDateString(undefined, {
+                      ).toLocaleDateString(locale, {
                         month: "short",
                         day: "numeric",
                       })}
@@ -135,6 +146,7 @@ export function History({
   );
 }
 export function Bars({ rows }: { rows: [string, number][] }) {
+  const tr = useInterfaceText();
   const max = Math.max(1, ...rows.map((r) => r[1]));
   return rows.length ? (
     <div className="bars">
@@ -149,29 +161,30 @@ export function Bars({ rows }: { rows: [string, number][] }) {
       ))}
     </div>
   ) : (
-    <p>No matching observations.</p>
+    <p>{tr("No matching observations.")}</p>
   );
 }
 export function Activity({ stats: s }: { stats: Stats }) {
+  const tr = useInterfaceText();
   const end = s.today + 6 - new Date(s.today * 86400000).getUTCDay();
   return (
     <>
       <div className="line">
-        <h2>Activity</h2>
-        <small>26 weeks</small>
+        <h2>{tr("Activity")}</h2>
+        <small>{tr("26 weeks")}</small>
       </div>
       <div className="heat">
         <div className="axis">
-          Mon
+          {tr("Mon")}
           <br />
-          Wed
+          {tr("Wed")}
           <br />
-          Fri
+          {tr("Fri")}
         </div>
         <div
           className="grid"
           role="img"
-          aria-label="Daily submissions, oldest week first"
+          aria-label={tr("Daily submissions, oldest week first")}
         >
           {Array.from({ length: 182 }, (_, i) => {
             const d = end - 181 + i,
@@ -182,8 +195,7 @@ export function Activity({ stats: s }: { stats: Stats }) {
                 title={
                   new Date(d * 86400000).toISOString().slice(0, 10) +
                   " · " +
-                  n +
-                  " observed"
+                  tr("{count} observed", { count: n })
                 }
                 data-level={Math.min(4, n)}
                 style={{ visibility: d > s.today ? "hidden" : "visible" }}
@@ -193,7 +205,7 @@ export function Activity({ stats: s }: { stats: Stats }) {
         </div>
       </div>
       <div className="line">
-        <small>Submissions per day</small>
+        <small>{tr("Submissions per day")}</small>
         <div className="legend">
           0
           {[0, 1, 2, 3, 4].map((n) => (
@@ -203,7 +215,7 @@ export function Activity({ stats: s }: { stats: Stats }) {
         </div>
       </div>
       <details>
-        <summary>Daily counts</summary>
+        <summary>{tr("Daily counts")}</summary>
         {[...s.days].map(([d, n]) => (
           <p key={d}>
             {new Date(d * 86400000).toISOString().slice(0, 10)} · {n}
@@ -214,56 +226,65 @@ export function Activity({ stats: s }: { stats: Stats }) {
   );
 }
 export function Analytics({ stats: s }: { stats: Stats }) {
+  const tr = useInterfaceText();
   return (
     <div className="columns equal">
       <section>
-        <h2>Problems solved · rolling weeks</h2>
+        <h2>{tr("Problems solved · rolling weeks")}</h2>
         <Bars
           rows={s.weeks.map((n, i) => [
             i === 5
-              ? "Last 7 days"
-              : (5 - i) * 7 + 6 + "–" + (5 - i) * 7 + " days ago",
+              ? tr("Last 7 days")
+              : tr("{range} days ago", {
+                  range: (5 - i) * 7 + 6 + "–" + (5 - i) * 7,
+                }),
             n,
           ])}
         />
-        <p>First observed acceptance per problem across cached history.</p>
+        <p>
+          {tr("First observed acceptance per problem across cached history.")}
+        </p>
       </section>
       <section>
-        <h2>Submission trends</h2>
+        <h2>{tr("Submission trends")}</h2>
         <div className="metrics">
           <div>
-            <strong>{s.volume(0)}</strong>Last 7 days
+            <strong>{s.volume(0)}</strong>
+            {tr("Last 7 days")}
           </div>
           <div>
-            <strong>{s.volume(7)}</strong>Previous 7
+            <strong>{s.volume(7)}</strong>
+            {tr("Previous 7")}
           </div>
           <div>
             <strong>
               {s.judged ? Math.round((s.ok / s.judged) * 100) + "%" : "—"}
             </strong>
-            Acceptance
+            {tr("Acceptance")}
           </div>
         </div>
         <p>
-          {s.ok} accepted / {s.judged} TESTS submissions with a verdict,
-          excluding TESTING and SKIPPED. Includes repeat attempts and all
-          participation modes.
+          {s.ok} {tr("accepted /")} {s.judged}{" "}
+          {tr(
+            "TESTS submissions with a verdict, excluding TESTING and SKIPPED. Includes repeat attempts and all participation modes.",
+          )}
         </p>
       </section>
       <section>
-        <h2>Solved by difficulty</h2>
+        <h2>{tr("Solved by difficulty")}</h2>
         <Bars rows={s.difficulties} />
       </section>
       <section>
-        <h2>Submissions by topic</h2>
+        <h2>{tr("Submissions by topic")}</h2>
         <Bars rows={s.topics} />
         <p>
-          One count per tag per attempt. Refresh the catalog and account if tags
-          are missing.
+          {tr(
+            "One count per tag per attempt. Refresh the catalog and account if tags are missing.",
+          )}
         </p>
       </section>
       <section>
-        <h2>Verdicts by test set</h2>
+        <h2>{tr("Verdicts by test set")}</h2>
         <Bars rows={s.verdicts} />
       </section>
       <section>

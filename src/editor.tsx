@@ -1,3 +1,4 @@
+import { useInterfaceText } from "./i18n";
 import { useEffect, useRef } from "react";
 import { EditorState, Compartment } from "@codemirror/state";
 import {
@@ -44,6 +45,7 @@ export default function Editor({
   value: string;
   change: (text: string) => void;
 }) {
+  const tr = useInterfaceText();
   const host = useRef<HTMLDivElement>(null);
   const current = useRef({ change, value });
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function Editor({
         EditorState.tabSize.of(tabs),
         indentUnit.of(" ".repeat(tabs)),
         EditorView.contentAttributes.of({
-          "aria-label": "Source draft",
+          "aria-label": tr("Source draft"),
           spellcheck: "false",
         }),
         syntax === "Plain" ? [] : syntaxHighlighting(colors),
@@ -89,14 +91,14 @@ export default function Editor({
       instance.current = null;
       view.destroy();
     };
-  }, [file, language, tabs, syntax, selectAll]);
+  }, [file, language, tabs, syntax, selectAll, tr]);
   useEffect(() => {
     instance.current?.dispatch({
       effects: wrapping.current.reconfigure(
         wrap ? EditorView.lineWrapping : [],
       ),
     });
-  }, [wrap, file, language, tabs, syntax]);
+  }, [wrap, file, language, tabs, syntax, tr]);
 
   return (
     <div

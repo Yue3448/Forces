@@ -1,3 +1,5 @@
+import { InterfaceLocaleContext, translator, useInterfaceText } from "./i18n";
+import { interfaceLanguage } from "./languages";
 import { Brand } from "./brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -62,24 +64,35 @@ function App() {
     "editor",
     defaults,
   );
-  const prefs = { ...defaults, ...stored };
+  const locale = interfaceLanguage(stored.interfaceLocale).locale;
+  const prefs = { ...defaults, ...stored, interfaceLocale: locale };
+  const tr = translator(locale);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
   const set: Change = (patch) => persist({ ...prefs, ...patch });
-  const cache = useCache(prefs.syncOnStart && !prefError);
-  return cache.data ? (
-    <Desktop
-      key={cache.data.profile?.handle.toLowerCase() ?? ""}
-      {...cache}
-      {...{ prefs, set, prefError }}
-      data={cache.data}
-    />
-  ) : (
-    <main>
-      <Brand />
-      <p role="status">{cache.busy || cache.error}</p>
-      {!cache.busy && (
-        <button onClick={() => cache.update("Cache")}>Reload cache</button>
+  const cache = useCache(prefs.syncOnStart && !prefError, locale);
+  return (
+    <InterfaceLocaleContext.Provider value={locale}>
+      {cache.data ? (
+        <Desktop
+          key={cache.data.profile?.handle.toLowerCase() ?? ""}
+          {...cache}
+          {...{ prefs, set, prefError }}
+          data={cache.data}
+        />
+      ) : (
+        <main>
+          <Brand />
+          <p role="status">{cache.busy || cache.error}</p>
+          {!cache.busy && (
+            <button onClick={() => cache.update("Cache")}>
+              {tr("Reload cache")}
+            </button>
+          )}
+        </main>
       )}
-    </main>
+    </InterfaceLocaleContext.Provider>
   );
 }
 function Desktop({
@@ -99,6 +112,7 @@ function Desktop({
   set: Change;
   prefError: boolean;
 }) {
+  const tr = useInterfaceText();
   const user = data.profile,
     scope = user?.handle.toLowerCase() ?? "@guest";
   const [journal, write, failed] = useStored<Journal>(
@@ -261,7 +275,7 @@ function Desktop({
   ];
   if (page === "Workspace" && selected) actions.push(["Toggle focus", toggle]);
   const matches = actions.filter(([label]) =>
-    label.toLowerCase().includes(query.toLowerCase()),
+    tr(label).toLowerCase().includes(query.toLowerCase()),
   );
   const isCatalog = page === "Problemset";
   const unfinished = [
@@ -297,22 +311,32 @@ function Desktop({
         </button>
       ))
     ) : (
-      <p>{empty}</p>
+      <p>{tr(empty)}</p>
     );
   }
   const browse = (
     <button className="primary" onClick={() => go("Problemset")}>
-      Browse problemset
+      {tr("Browse problemset")}
       <ArrowRight />
     </button>
   );
   const coverage = (
     <p>
-      Codeforces · {data.submissions.length.toLocaleString()} cached submissions
-      · {stats.solved.size.toLocaleString()} distinct solves ·{" "}
+      {tr(
+        "Codeforces · {submissions} cached submissions · {solves} distinct solves",
+        {
+          submissions: data.submissions.length.toLocaleString(
+            prefs.interfaceLocale,
+          ),
+          solves: stats.solved.size.toLocaleString(prefs.interfaceLocale),
+        },
+      )}{" "}
+      ·{" "}
       {data.history_complete
-        ? "Full public history checked " + date(data.history_at)
-        : "Refresh account to load full history."}
+        ? tr("Full public history checked {date}", {
+            date: date(data.history_at, prefs.interfaceLocale),
+          })
+        : tr("Refresh account to load full history.")}
     </p>
   );
   return (
@@ -328,7 +352,7 @@ function Desktop({
           <Brand />
           <button className="command" onClick={commands}>
             <Command />
-            Commands <kbd>{keys.Commands}</kbd>
+            {tr("Commands")} <kbd>{keys.Commands}</kbd>
           </button>
           <nav>
             {pages.map((p) => {
@@ -341,7 +365,7 @@ function Desktop({
                   onClick={() => go(p)}
                 >
                   <Icon />
-                  {p}
+                  {tr(p)}
                 </button>
               );
             })}
@@ -349,7 +373,7 @@ function Desktop({
           <div className="bottom">
             <button onClick={switchTheme}>
               {theme === "dark" ? <Sun /> : <Moon />}
-              {theme === "dark" ? "Light" : "Dark"} theme
+              {tr(theme === "dark" ? "Light theme" : "Dark theme")}
             </button>
             <button
               onClick={() => {
@@ -358,7 +382,7 @@ function Desktop({
               }}
             >
               <UserRound />
-              Change handle
+              {tr("Change handle")}
             </button>
           </div>
         </aside>
@@ -366,7 +390,7 @@ function Desktop({
       <div className="body">
         {!focused && (
           <header>
-            <h1>{page}</h1>
+            <h1>{tr(page)}</h1>
             <div className="row">
               {page === "Home" && browse}
               {(isCatalog || user) && (
@@ -380,7 +404,7 @@ function Desktop({
                   }
                 >
                   <RefreshCw />
-                  {isCatalog ? "Refresh catalog" : "Refresh account"}
+                  {tr(isCatalog ? "Refresh catalog" : "Refresh account")}
                 </button>
               )}
             </div>
@@ -389,12 +413,14 @@ function Desktop({
         {error && (
           <div className="sync-note" role="status">
             {error}
-            <button onClick={dismiss}>Dismiss</button>
+            <button onClick={dismiss}>{tr("Dismiss")}</button>
           </div>
         )}
         {(prefError || failed || themeError || rangeError || lastError) && (
           <div role="alert">
-            Local changes could not be saved. Copy your work before leaving.
+            {tr(
+              "Local changes could not be saved. Copy your work before leaving.",
+            )}
           </div>
         )}
         <main key={page} tabIndex={-1}>
@@ -425,13 +451,14 @@ function Desktop({
                   {!user && (
                     <>
                       <Brand />
-                      <h1>A better space to think.</h1>
+                      <h1>{tr("A better space to think.")}</h1>
                     </>
                   )}
-                  <h2>Track a public handle</h2>
+                  <h2>{tr("Track a public handle")}</h2>
                   <p>
-                    View your Codeforces profile and public submissions offline.
-                    No sign-in required. Each handle has its own local drafts.
+                    {tr(
+                      "View your Codeforces profile and public submissions offline. No sign-in required. Each handle has its own local drafts.",
+                    )}
                   </p>
                   <form
                     className="row"
@@ -449,8 +476,8 @@ function Desktop({
                   >
                     <input
                       name="handle"
-                      aria-label="Codeforces handle"
-                      placeholder="Codeforces handle"
+                      aria-label={tr("Codeforces handle")}
+                      placeholder={tr("Codeforces handle")}
                       autoComplete="off"
                       spellCheck={false}
                       required
@@ -458,21 +485,23 @@ function Desktop({
                       disabled={!!busy}
                     />
                     <button className="primary" disabled={!!busy}>
-                      Track handle
+                      {tr("Track handle")}
                     </button>
                     {user && (
                       <button type="button" onClick={() => edit(false)}>
-                        Cancel
+                        {tr("Cancel")}
                       </button>
                     )}
                   </form>
                   {!user && (
                     <div className="guest">
                       <small>
-                        Practicing as a guest? Your work stays on this device.
+                        {tr(
+                          "Practicing as a guest? Your work stays on this device.",
+                        )}
                       </small>
                       <button className="link" onClick={() => go("Notebook")}>
-                        Open notebook <ArrowRight />
+                        {tr("Open notebook")} <ArrowRight />
                       </button>
                     </div>
                   )}
@@ -487,31 +516,36 @@ function Desktop({
                       </div>
                       <div>
                         <h2>
-                          Welcome back, <span>{user.handle}</span>
+                          {tr("Welcome back,")} <span>{user.handle}</span>
                         </h2>
                         <small>
-                          {user.rank ?? "Unrated"} · Peak{" "}
+                          {user.rank ?? tr("Unrated")} {tr("· Peak")}{" "}
                           {user.maxRating ?? "—"}
                         </small>
                       </div>
                     </div>
                     <div className="metrics">
                       <div>
-                        <strong>{user.rating ?? "—"}</strong>Rating
+                        <strong>{user.rating ?? "—"}</strong>
+                        {tr("Rating")}
                       </div>
                       <div>
                         <strong>
                           <CheckCheck />
                           {stats.solved.size}
                         </strong>
-                        Observed solves
+                        {tr("Observed solves")}
                       </div>
-                      <div title="Consecutive local days with submissions through today">
+                      <div
+                        title={tr(
+                          "Consecutive local days with submissions through today",
+                        )}
+                      >
                         <strong>
                           <Flame />
                           {stats.streak}
                         </strong>
-                        Day streak
+                        {tr("Day streak")}
                       </div>
                     </div>
                   </section>
@@ -527,12 +561,12 @@ function Desktop({
                       </section>
                       <section>
                         <div className="line">
-                          <h2>Recent submissions</h2>
+                          <h2>{tr("Recent submissions")}</h2>
                           <button
                             className="link"
                             onClick={() => go("Submissions")}
                           >
-                            View all <ArrowRight />
+                            {tr("View all")} <ArrowRight />
                           </button>
                         </div>
                         <History data={data} open={open} short />
@@ -543,18 +577,18 @@ function Desktop({
                     <section>
                       <h2>
                         <PlayCircle />
-                        Continue working
+                        {tr("Continue working")}
                       </h2>
                       {links(unfinished, "No unfinished attempts or drafts.")}
                     </section>
                     <section>
                       <h2>
                         <Sparkles />
-                        Practice picks
+                        {tr("Practice picks")}
                       </h2>
                       <div className="row">
                         <input
-                          aria-label="Minimum practice rating"
+                          aria-label={tr("Minimum practice rating")}
                           type="number"
                           step="100"
                           value={range.min}
@@ -564,7 +598,7 @@ function Desktop({
                         />
                         –
                         <input
-                          aria-label="Maximum practice rating"
+                          aria-label={tr("Maximum practice rating")}
                           type="number"
                           step="100"
                           value={range.max}
@@ -573,13 +607,13 @@ function Desktop({
                           }
                         />
                         <select
-                          aria-label="Practice topic"
+                          aria-label={tr("Practice topic")}
                           value={range.topic}
                           onChange={(e) =>
                             setRange({ ...range, topic: e.target.value })
                           }
                         >
-                          <option value="">All topics</option>
+                          <option value="">{tr("All topics")}</option>
                           {topics.map((t) => (
                             <option key={t}>{t}</option>
                           ))}
@@ -595,12 +629,12 @@ function Desktop({
                     {user && (
                       <section>
                         <div className="line">
-                          <h2>Solved by difficulty</h2>
+                          <h2>{tr("Solved by difficulty")}</h2>
                           <button
                             className="link"
                             onClick={() => go("Analytics")}
                           >
-                            View all <ArrowRight />
+                            {tr("View all")} <ArrowRight />
                           </button>
                         </div>
                         <div className="limited" tabIndex={0}>
@@ -629,15 +663,20 @@ function Desktop({
             <>
               <p>
                 {isCatalog
-                  ? data.total.toLocaleString() +
-                    " problems · Updated " +
-                    date(data.catalog_at) +
-                    " · Solves reflect cached submissions."
-                  : "Local drafts, notes and learning marks · Filter by Revision to review your queue."}
+                  ? tr(
+                      "{count} problems · Updated {date} · Solves reflect cached submissions.",
+                      {
+                        count: data.total.toLocaleString(prefs.interfaceLocale),
+                        date: date(data.catalog_at, prefs.interfaceLocale),
+                      },
+                    )
+                  : tr(
+                      "Local drafts, notes and learning marks · Filter by Revision to review your queue.",
+                    )}
               </p>
               {isCatalog && !data.total ? (
                 <section>
-                  Refresh the catalog to download problem metadata.
+                  {tr("Refresh the catalog to download problem metadata.")}
                 </section>
               ) : (
                 <Catalog
@@ -657,7 +696,7 @@ function Desktop({
               />
             ) : (
               <section>
-                <h2>Choose a problem to start a draft</h2>
+                <h2>{tr("Choose a problem to start a draft")}</h2>
                 {browse}
               </section>
             ))}
@@ -675,7 +714,11 @@ function Desktop({
             {busy || connection}
           </button>
           <span>
-            {user ? user.handle + " · " + date(data.profile_at) : "Guest"}
+            {user
+              ? user.handle +
+                " · " +
+                date(data.profile_at, prefs.interfaceLocale)
+              : tr("Guest")}
           </span>
           <button
             className="tracker"
@@ -684,29 +727,31 @@ function Desktop({
               category("Integrations");
             }}
           >
-            WakaTime · {indicator}
+            WakaTime · {tr(indicator)}
           </button>
-          {keys.Commands} · Commands
+          {keys.Commands} · {tr("Commands")}
         </footer>
       </div>
       <dialog ref={confirmClear} aria-labelledby="clear-title">
         <form method="dialog" className="confirm">
-          <h2 id="clear-title">Clear cached problems?</h2>
-          <p>Your drafts and submission history will stay on this device.</p>
+          <h2 id="clear-title">{tr("Clear cached problems?")}</h2>
+          <p>
+            {tr("Your drafts and submission history will stay on this device.")}
+          </p>
           <div className="row">
-            <button autoFocus>Cancel</button>
+            <button autoFocus>{tr("Cancel")}</button>
             <button
               className="primary"
               disabled={!!busy}
               onClick={() => void update("Clear")}
             >
-              Clear catalog
+              {tr("Clear catalog")}
             </button>
           </div>
         </form>
       </dialog>
       <dialog
-        aria-label="Commands"
+        aria-label={tr("Commands")}
         ref={palette}
         onClick={(ev) => {
           if (ev.target === palette.current) palette.current.close();
@@ -715,8 +760,8 @@ function Desktop({
         <div className="stack">
           <input
             autoFocus
-            aria-label="Find command"
-            placeholder="Find a command…"
+            aria-label={tr("Find command")}
+            placeholder={tr("Find a command…")}
             value={query}
             onChange={(e) => {
               search(e.target.value);
@@ -745,13 +790,13 @@ function Desktop({
                 palette.current?.close();
               }}
             >
-              {label}
+              {tr(label)}
               <kbd>
                 {pages.includes(label as Page) ? keys[label as Page] : ""}
               </kbd>
             </button>
           ))}
-          {!matches.length && <p>No commands found.</p>}
+          {!matches.length && <p>{tr("No commands found.")}</p>}
         </div>
       </dialog>
     </div>

@@ -1,3 +1,5 @@
+import { translator } from "./i18n";
+import { defaultLocale, type InterfaceLocale } from "./languages";
 import { events } from "./integrations";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
@@ -78,34 +80,64 @@ const resources = new Map([
   ["problemset.problems", "Problemset"],
 ]);
 
-export function failure(error: unknown, data?: Partial<Snapshot>) {
+type Translate = ReturnType<typeof translator>;
+
+function syncIssue(error: unknown, data?: Partial<Snapshot>) {
   const sync = (error as { Sync?: Record<string, unknown> } | null)?.Sync;
   const method = typeof sync?.method === "string" ? sync.method : "";
   const resource = resources.get(method);
-  if (!sync || !resource) return { text: message(error), detail: "" };
+  if (!sync || !resource) return { description: message(error) };
   const cached =
     method === "user.info"
       ? data?.profile_at
       : method === "user.status"
         ? data?.history_at
         : data?.catalog_at;
-  const text =
-    resource +
-    " · " +
-    message(sync.cause) +
-    (cached
-      ? " Existing cache kept."
-      : " No cached " + resource.toLowerCase() + " available.");
+  const missing =
+    method === "user.info"
+      ? "No cached profile available."
+      : method === "user.status"
+        ? "No cached history available."
+        : "No cached problemset available.";
   const number = (v: unknown) =>
     typeof v === "number" && Number.isSafeInteger(v) ? v : "—";
-  const detail = [
+  return {
+    description: message(sync.cause),
+    resource,
     method,
-    "HTTP " + number(sync.status),
-    number(sync.attempts) + " attempt(s)",
-    number(sync.elapsed_ms) + " ms",
-    "Proxy environment " + (sync.proxy_env === true ? "set" : "unset"),
-  ].join(" · ");
-  return { text, detail };
+    cache: cached ? "Existing cache kept." : missing,
+    status: number(sync.status),
+    attempts: number(sync.attempts),
+    duration: number(sync.elapsed_ms),
+    proxy:
+      sync.proxy_env === true
+        ? "Proxy environment set"
+        : "Proxy environment unset",
+  };
+}
+
+type SyncIssue = ReturnType<typeof syncIssue>;
+function describeIssue(issue: SyncIssue, tr: Translate) {
+  const description = tr(issue.description);
+  if (!issue.resource) return { text: description, detail: "" };
+  return {
+    text: tr(issue.resource) + " · " + description + " " + tr(issue.cache),
+    detail: [
+      issue.method,
+      "HTTP " + issue.status,
+      tr("{count} attempt(s)", { count: issue.attempts }),
+      tr("{duration} ms", { duration: issue.duration }),
+      tr(issue.proxy),
+    ].join(" · "),
+  };
+}
+
+export function failure(
+  error: unknown,
+  data?: Partial<Snapshot>,
+  tr = translator(defaultLocale),
+) {
+  return describeIssue(syncIssue(error, data), tr);
 }
 
 export function problemId(p: Problem) {
@@ -148,15 +180,44 @@ export function mergeStartup(cache: Snapshot, update: HistoryUpdate): Snapshot {
   };
 }
 
-export function useCache(syncOnStart: boolean) {
+type SyncReport =
+  | { kind: "startup"; at: number; checked: number; added: number }
+  | { kind: "updated"; at: number; resource: string }
+  | { kind: "failure"; at: number; startup?: boolean; issue: SyncIssue };
+
+function describeReport(
+  report: SyncReport | undefined,
+  tr: Translate,
+  locale: InterfaceLocale,
+) {
+  if (!report) return tr("No sync this session.");
+  const date = new Date(report.at).toLocaleString(locale);
+  if (report.kind === "startup")
+    return tr(
+      "Startup · user.status · {checked} checked · {added} new · {date}",
+      { ...report, date },
+    );
+  if (report.kind === "updated")
+    return tr("{resource} updated · {date}", {
+      resource: tr(report.resource),
+      date,
+    });
+  const { text, detail } = describeIssue(report.issue, tr);
+  return [report.startup && tr("Startup"), date, text, detail]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function useCache(syncOnStart: boolean, locale: InterfaceLocale) {
   // A preference change applies to the next launch, never to the current session.
   const [startup] = useState(syncOnStart);
   const [data, setData] = useState<Snapshot>();
   const [busy, setBusy] = useState("Loading cache…");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<SyncIssue>();
 
-  const [connection, setConnection] = useState("Not checked");
-  const [diagnostics, setDiagnostics] = useState("No sync this session.");
+  const [connection, setConnection] = useState<string | number>("Not checked");
+  const [report, setReport] = useState<SyncReport>();
+  const tr = translator(locale);
 
   async function load() {
     const result = await invoke<Snapshot>("snapshot");
@@ -180,29 +241,27 @@ export function useCache(syncOnStart: boolean) {
         setData(next);
         emitVerdicts(cache, next);
         const added = next.submissions.length - cache.submissions.length;
-        setConnection(added ? "+" + added + " submissions" : "Sync OK");
-        setDiagnostics(
-          [
-            "Startup · user.status",
-            update.rows.length + " checked",
-            added + " new",
-            new Date(update.observed).toLocaleString(),
-          ].join(" · "),
-        );
+        setConnection(added || "Sync OK");
+        setReport({
+          kind: "startup",
+          at: update.observed,
+          checked: update.rows.length,
+          added,
+        });
       } catch (e) {
         if (!active) return;
-        const { text, detail } = failure(e, cache);
         setConnection("Sync failed");
-        setDiagnostics(
-          ["Startup", new Date().toLocaleString(), text, detail]
-            .filter(Boolean)
-            .join(" · "),
-        );
+        setReport({
+          kind: "failure",
+          startup: true,
+          at: Date.now(),
+          issue: syncIssue(e, cache),
+        });
       }
     }
     void initialize()
       .catch((e) => {
-        if (active) setError(message(e));
+        if (active) setError(syncIssue(e));
       })
       .finally(() => {
         if (active) setBusy("");
@@ -216,7 +275,7 @@ export function useCache(syncOnStart: boolean) {
     download: boolean | "always" = true,
   ) {
     if (busy) return;
-    setError("");
+    setError(undefined);
     setBusy(
       action === "Cache"
         ? "Loading cache…"
@@ -254,37 +313,38 @@ export function useCache(syncOnStart: boolean) {
         await load();
       }
       setConnection("Sync OK");
-      setDiagnostics(
-        (action === "Catalog"
-          ? "Problemset"
-          : includeCatalog
-            ? "Profile, history and problemset"
-            : "Profile and history") +
-          " updated · " +
-          new Date().toLocaleString(),
-      );
+      setReport({
+        kind: "updated",
+        at: Date.now(),
+        resource:
+          action === "Catalog"
+            ? "Problemset"
+            : includeCatalog
+              ? "Profile, history and problemset"
+              : "Profile and history",
+      });
       return true;
     } catch (e) {
       let latest;
       try {
         latest = await load();
       } catch {
-        setError(message("Storage"));
+        setError(syncIssue("Storage"));
         if (remote) {
           setConnection("Sync failed");
-          setDiagnostics(message("Storage"));
+          setReport({
+            kind: "failure",
+            at: Date.now(),
+            issue: syncIssue("Storage"),
+          });
         }
         return;
       }
-      const { text, detail } = failure(e, latest);
-      setError(text);
+      const issue = syncIssue(e, latest);
+      setError(issue);
       if (remote) {
         setConnection("Sync failed");
-        setDiagnostics(
-          [new Date().toLocaleString(), text, detail]
-            .filter(Boolean)
-            .join(" · "),
-        );
+        setReport({ kind: "failure", at: Date.now(), issue });
       }
     } finally {
       setBusy("");
@@ -292,11 +352,14 @@ export function useCache(syncOnStart: boolean) {
   }
   return {
     data,
-    busy,
-    error,
+    busy: tr(busy),
+    error: error ? describeIssue(error, tr).text : "",
     update,
-    connection,
-    diagnostics,
-    dismiss: () => setError(""),
+    connection:
+      typeof connection === "number"
+        ? tr("+{count} submissions", { count: connection })
+        : tr(connection),
+    diagnostics: describeReport(report, tr, locale),
+    dismiss: () => setError(undefined),
   };
 }

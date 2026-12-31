@@ -50,6 +50,14 @@ Use 150ms color and switch transitions, 120ms focus color transitions and a 140m
 
 Show loading, empty and cache failure states explicitly. Preserve test set, observation time and official status in detailed history. Keep local checks and annotations separate. Statement uses a rounded read-only panel with a local version selector, import preview, scrollable content, copyable sample blocks and a secondary official link. Retry appears only on desktop communication failure. Personal text belongs in Notes. Submission remains manual.
 
+## Interface language
+
+Settings → General presents English and Русский in a native radio group. Each option has a 30px flag on the left, its native name and a radio indicator on the right. A 12px radius and a light wash of Iris mark the selected row in either theme. The focus ring surrounds the whole option. Tab enters or leaves the group, arrow keys select a language and Space selects the focused option.
+
+The [language registry](src/languages.ts) supplies each locale identifier, native name, display name, flag and message catalog. Bundle flags with the desktop frontend. Preserve the Union Jack’s 2:1 proportions and offset diagonals. The Forces Russian flag uses three equal horizontal stripes in a 3:2 frame with softly rounded corners. Forces intentionally uses azure `#42AAFF` between white `#FFFFFF` and red `#D52B1E`.
+
+The interface preference applies immediately and persists across launches. Existing installations start in English. Workspace keeps each imported statement’s language and the draft’s programming language as separate choices.
+
 ## Keyboard
 
 |Keys|Action|

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20" viewBox="0 0 90 60">
+  <defs>
+    <clipPath id="corners"><rect width="90" height="60" rx="6"/></clipPath>
+  </defs>
+  <g clip-path="url(#corners)">
+    <path fill="#FFFFFF" d="M0 0h90v20H0z"/>
+    <path fill="#42AAFF" d="M0 20h90v20H0z"/>
+    <path fill="#D52B1E" d="M0 40h90v20H0z"/>
+  </g>
+</svg>

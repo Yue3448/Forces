@@ -1,3 +1,4 @@
+import { useInterfaceText } from "./i18n";
 import { lazy, Suspense, useRef } from "react";
 const Editor = lazy(() => import("./editor"));
 import {
@@ -25,11 +26,12 @@ import { Verdict } from "./insights";
 
 export type Save = (p: Problem, patch: Partial<Entry>) => boolean;
 export function Star({ entry, save }: { entry: Entry; save: Save }) {
+  const tr = useInterfaceText();
   return (
     <button
       aria-pressed={!!entry.bookmark}
-      aria-label={"Bookmark " + problemId(entry.problem)}
-      title="Bookmark"
+      aria-label={tr("Bookmark") + " " + problemId(entry.problem)}
+      title={tr("Bookmark")}
       onClick={() => save(entry.problem, { bookmark: !entry.bookmark })}
     >
       <Bookmark fill={entry.bookmark ? "currentColor" : "none"} />
@@ -55,6 +57,7 @@ export function Workspace({
   focus: boolean;
   toggle: () => void;
 }) {
+  const tr = useInterfaceText();
   const p = e.problem;
   const selectAll = useRef<() => void>(() => {});
   const language = e.language ?? (e.draft ? "Python" : prefs.language);
@@ -142,8 +145,8 @@ export function Workspace({
   ) {
     return (
       <textarea
-        aria-label={label}
-        placeholder={label}
+        aria-label={tr(label)}
+        placeholder={tr(label)}
         spellCheck={false}
         value={e[name] ?? ""}
         onChange={(ev) => save(p, { [name]: ev.target.value })}
@@ -167,20 +170,20 @@ export function Workspace({
             onClick={() => save(p, { revision: !e.revision })}
           >
             <Repeat2 />
-            Revision
+            {tr("Revision")}
           </button>
           <select
-            aria-label="Local solve status"
+            aria-label={tr("Local solve status")}
             value={e.mark ?? ""}
             onChange={(ev) => save(p, { mark: ev.target.value })}
           >
-            <option value="">Local · unmarked</option>
-            <option>Independent</option>
-            <option>Assisted</option>
+            <option value="">{tr("Local · unmarked")}</option>
+            <option value="Independent">{tr("Independent")}</option>
+            <option value="Assisted">{tr("Assisted")}</option>
           </select>
           <button onClick={toggle} title={prefs.keys.Focus}>
             {focus ? <Minimize2 /> : <Maximize2 />}
-            {focus ? "Exit focus" : "Focus"}
+            {tr(focus ? "Exit focus" : "Focus")}
           </button>
         </div>
       </div>
@@ -196,19 +199,21 @@ export function Workspace({
                     aria-pressed={t === tab}
                     onClick={() => select(t)}
                   >
-                    {t}
+                    {tr(t)}
                   </button>
                 ))}
               </div>
               {tab === "Official history" ? (
                 <div className="scroll">
-                  <p>Observed on Codeforces · unrelated to this draft</p>
+                  <p>
+                    {tr("Observed on Codeforces · unrelated to this draft")}
+                  </p>
                   {history.map(({ submission: s }) => (
                     <p key={s.id}>
                       #{s.id} <Verdict s={s} />
                     </p>
                   ))}
-                  {!history.length && <p>No observed submissions.</p>}
+                  {!history.length && <p>{tr("No observed submissions.")}</p>}
                 </div>
               ) : tab === "Notes" ? (
                 field("notes", "Personal notes")
@@ -223,7 +228,7 @@ export function Workspace({
             </section>
             <div
               role="separator"
-              aria-label="Statement width"
+              aria-label={tr("Statement width")}
               aria-orientation="vertical"
               aria-valuenow={prefs.width}
               aria-valuemin={28}
@@ -249,7 +254,7 @@ export function Workspace({
         <section className="editor">
           <div className="row">
             <select
-              aria-label="Draft language"
+              aria-label={tr("Draft language")}
               value={language}
               onChange={(ev) => {
                 mark(false);
@@ -265,23 +270,23 @@ export function Workspace({
               onClick={() => persist(e.draft ?? "", true)}
             >
               <SaveIcon />
-              {saved ? "Saved" : "Save"}
+              {tr(saved ? "Saved" : "Save")}
             </button>
             <button
               aria-pressed={prefs.wrap}
               onClick={() => set({ wrap: !prefs.wrap })}
             >
-              Wrap
+              {tr("Wrap")}
             </button>
             <button
               onClick={() => {
                 selectAll.current();
               }}
             >
-              Select draft · Ctrl+C
+              {tr("Select draft · Ctrl+C")}
             </button>
           </div>
-          <Suspense fallback={<p>Loading editor…</p>}>
+          <Suspense fallback={<p>{tr("Loading editor…")}</p>}>
             <Editor
               selectAll={selectAll}
               info={info}
@@ -292,44 +297,46 @@ export function Workspace({
           </Suspense>
           {storageError && (
             <p role="alert">
-              Local import storage unavailable. Changes may not survive restart.
+              {tr(
+                "Local import storage unavailable. Changes may not survive restart.",
+              )}
             </p>
           )}
           <details>
             <summary>
-              Local test{" "}
+              {tr("Local test")}{" "}
               {sample
-                ? "· Sample " + (choice + 1)
+                ? tr("· Sample {number}", { number: choice + 1 })
                 : e.expected && e.actual
                   ? e.expected === e.actual
-                    ? "· Pasted match"
-                    : "· Pasted mismatch"
+                    ? tr("· Pasted match")
+                    : tr("· Pasted mismatch")
                   : ""}
             </summary>
             {samples.length > 0 && (
               <select
-                aria-label="Test case"
+                aria-label={tr("Test case")}
                 value={choice}
                 onChange={(ev) => chooseTest(Number(ev.target.value))}
               >
                 {samples.map((_, i) => (
                   <option value={i} key={i}>
-                    Sample {i + 1}
+                    {tr("Sample")} {i + 1}
                   </option>
                 ))}
-                <option value={-1}>Personal test</option>
+                <option value={-1}>{tr("Personal test")}</option>
               </select>
             )}
             {sample ? (
               <div className="outputs">
                 <textarea
                   readOnly
-                  aria-label="Sample input"
+                  aria-label={tr("Sample input")}
                   value={sample.input}
                 />
                 <textarea
                   readOnly
-                  aria-label="Sample expected output"
+                  aria-label={tr("Sample expected output")}
                   value={sample.output}
                 />
               </div>
@@ -347,32 +354,39 @@ export function Workspace({
                 onClick={execute}
               >
                 <Play />
-                {running ? "Running…" : "Run locally"}
+                {tr(running ? "Running…" : "Run locally")}
               </button>
-              <small>Own code only · Exact comparison · {prefs.seconds}s</small>
+              <small>
+                {tr("Own code only · Exact comparison ·")} {prefs.seconds}
+                {tr("s")}
+              </small>
             </div>
             {!running && result && (
               <div role="status">
-                <b>{result.status}</b>{" "}
+                <b>{tr(result.status)}</b>{" "}
                 {result.source !== e.draft ||
                 result.input !== input ||
                 result.language !== language
-                  ? "· Previous draft or input"
+                  ? tr("· Previous draft or input")
                   : result.status === "exit 0" && expected !== undefined
                     ? expected === result.output
-                      ? "· Local match"
-                      : "· Local mismatch"
+                      ? tr("· Local match")
+                      : tr("· Local mismatch")
                     : ""}
                 <pre>{result.output}</pre>
-                <pre className="stderr">{result.error}</pre>
+                <pre className="stderr">
+                  {result.status === "Run unavailable"
+                    ? tr(result.error)
+                    : result.error}
+                </pre>
               </div>
             )}
           </details>
           <div className="line">
             <small>
-              Submit manually on Codeforces · choose{" "}
-              {language === "Python" ? "Python 3" : "Kotlin"} · History is
-              unlinked
+              {tr("Submit manually on Codeforces · choose")}{" "}
+              {language === "Python" ? "Python 3" : "Kotlin"}{" "}
+              {tr("· History is unlinked")}
             </small>
             {history[0] && (
               <button
@@ -381,8 +395,8 @@ export function Workspace({
                   select("Official history");
                 }}
               >
-                Latest #{history[0].submission.id}{" "}
-                <Verdict s={history[0].submission} />
+                {tr("Latest #")}
+                {history[0].submission.id} <Verdict s={history[0].submission} />
               </button>
             )}
           </div>

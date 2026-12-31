@@ -1,3 +1,5 @@
+import { useInterfaceText } from "./i18n";
+import { LanguageSelector } from "./language-selector";
 import { Brand } from "./brand";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -56,6 +58,7 @@ export function Settings({
   syncAll?: () => void;
   initial: Section;
 }) {
+  const tr = useInterfaceText();
   const [section, show] = useState<Section>(initial);
   const [found, report] = useState<Record<string, string>>({});
   const [note, say] = useState("");
@@ -110,8 +113,8 @@ export function Settings({
     return (
       <label className="setting" key={label}>
         <span>
-          {label}
-          {hint && <small>{hint}</small>}
+          {tr(label)}
+          {hint && <small>{tr(hint)}</small>}
         </span>
         {control}
       </label>
@@ -135,7 +138,9 @@ export function Settings({
         }
       >
         {choices.map((c) => (
-          <option key={c}>{c}</option>
+          <option key={c} value={c}>
+            {tr(String(c))}
+          </option>
         ))}
       </select>,
       hint,
@@ -156,7 +161,7 @@ export function Settings({
     return row(
       label,
       <input
-        placeholder="Auto"
+        placeholder={tr("Auto")}
         value={p[key]}
         onChange={(e) => set({ [key]: e.target.value })}
       />,
@@ -175,15 +180,19 @@ export function Settings({
               onClick={() => show(name)}
             >
               <Icon />
-              {name}
+              {tr(name)}
             </button>
           );
         })}
       </div>
       <section>
-        <h2>{section}</h2>
+        <h2>{tr(section)}</h2>
         {section === "General" && (
           <>
+            <LanguageSelector
+              value={p.interfaceLocale}
+              onChange={(interfaceLocale) => set({ interfaceLocale })}
+            />
             {pick("Open on startup", "start", [
               "Home",
               "Problemset",
@@ -205,10 +214,11 @@ export function Settings({
             {row(
               "Problem catalog",
               <button disabled={!total} onClick={clear}>
-                Clear catalog
+                {tr("Clear catalog")}
               </button>,
-              total.toLocaleString() +
-                " cached problems · Keeps history and drafts",
+              tr("{count} cached problems · Keeps history and drafts", {
+                count: total.toLocaleString(p.interfaceLocale),
+              }),
             )}
           </>
         )}
@@ -217,8 +227,8 @@ export function Settings({
             {row(
               "Theme",
               <select value={theme} onChange={switchTheme}>
-                <option value="dark">Dark</option>
-                <option value="light">Light</option>
+                <option value="dark">{tr("Dark")}</option>
+                <option value="light">{tr("Light")}</option>
               </select>,
             )}
             {pick("Accent", "accent", ["Iris", "Ocean", "Mint"])}
@@ -286,48 +296,48 @@ export function Settings({
               "Compilation has a separate 30 second limit.",
             )}
             <p>
-              Use system paths or leave blank for discovery. Local tests require
-              systemd user services, cgroup v2 and bubblewrap. 1 GiB memory · 64
-              tasks · 64 KiB per output stream.
+              {tr(
+                "Use system paths or leave blank for discovery. Local tests require systemd user services, cgroup v2 and bubblewrap. 1 GiB memory · 64 tasks · 64 KiB per output stream.",
+              )}
             </p>
           </>
         )}
         {section === "Integrations" && (
           <>
             {row(
-              "Codeforces · " + (account ?? "Guest"),
-              <button onClick={changeHandle}>Change handle</button>,
+              "Codeforces · " + (account ?? tr("Guest")),
+              <button onClick={changeHandle}>{tr("Change handle")}</button>,
               "Public tracking only · No authenticated session",
             )}
             {row(
               "Public API diagnostics",
               <button disabled={!syncAll} onClick={syncAll}>
-                Sync all
+                {tr("Sync all")}
               </button>,
               diagnostics,
             )}
             <p>
-              Sync all refreshes the profile, full public history and
-              problemset. HTTPS uses system trust and the app’s proxy
-              environment.
+              {tr(
+                "Sync all refreshes the profile, full public history and problemset. HTTPS uses system trust and the app’s proxy environment.",
+              )}
             </p>
             <h2>WakaTime</h2>
             {row(
               cli || "Checking CLI…",
               <button disabled={waiting} onClick={() => action("discover")}>
-                Check CLI
+                {tr("Check CLI")}
               </button>,
               status,
             )}
             <details>
-              <summary>Install official CLI</summary>
+              <summary>{tr("Install official CLI")}</summary>
               <p>
-                Download v2.28.5 from GitHub for Linux x86_64, verify SHA-256
-                and install a private copy for Forces. This takes priority over
-                shared installations.
+                {tr(
+                  "Download v2.28.5 from GitHub for Linux x86_64, verify SHA-256 and install a private copy for Forces. This takes priority over shared installations.",
+                )}
               </p>
               <button disabled={waiting} onClick={() => action("install")}>
-                Download and install
+                {tr("Download and install")}
               </button>
             </details>
             {row(
@@ -336,17 +346,17 @@ export function Settings({
                 value={p.vault ? "private" : "shared"}
                 onChange={(e) => set({ vault: e.target.value === "private" })}
               >
-                <option value="shared">Existing CLI config</option>
+                <option value="shared">{tr("Existing CLI config")}</option>
                 <option value="private">Secret Service</option>
               </select>,
               "Private keys use a native prompt and separate offline queue.",
             )}
             <div className="row">
               <button disabled={waiting} onClick={() => action("configure")}>
-                Set private key
+                {tr("Set private key")}
               </button>
               <button disabled={waiting} onClick={() => action("forget")}>
-                Remove private key
+                {tr("Remove private key")}
               </button>
             </div>
             {row(
@@ -366,17 +376,18 @@ export function Settings({
             )}
             <div className="row">
               <button onClick={() => action("dashboard")} disabled={waiting}>
-                Open dashboard <ExternalLink />
+                {tr("Open dashboard")} <ExternalLink />
               </button>
-              <small role="status">{waiting ? "Working…" : note}</small>
+              <small role="status">{tr(waiting ? "Working…" : note)}</small>
             </div>
           </>
         )}
         {section === "Keybindings" && (
           <>
             <p>
-              Focus a shortcut and press Ctrl or Alt with a letter or digit.
-              Shift is optional.
+              {tr(
+                "Focus a shortcut and press Ctrl or Alt with a letter or digit. Shift is optional.",
+              )}
             </p>
             {Object.entries(p.keys).map(([name, value]) =>
               row(
@@ -391,7 +402,12 @@ export function Settings({
                     e.stopPropagation();
                     const other = usedBy(p.keys, name, key);
                     if (other) {
-                      warn(key + " is used by " + other);
+                      warn(
+                        tr("{key} is used by {action}", {
+                          key,
+                          action: tr(other),
+                        }),
+                      );
                       return;
                     }
                     warn("");
@@ -407,7 +423,7 @@ export function Settings({
                   warn("");
                 }}
               >
-                Reset to defaults
+                {tr("Reset to defaults")}
               </button>
               <small role="alert">{conflict}</small>
             </div>
@@ -418,37 +434,39 @@ export function Settings({
             <div className="identity">
               <Brand />
               <div>
-                <h2>A better space to think.</h2>
-                <small>0.2.0 · Linux desktop</small>
+                <h2>{tr("A better space to think.")}</h2>
+                <small>{tr("0.2.0 · Linux desktop")}</small>
                 <br />
-                Unofficial Codeforces client · Personal, non-commercial project
+                {tr(
+                  "Unofficial Codeforces client · Personal, non-commercial project",
+                )}
               </div>
             </div>
             <p>
-              Developed entirely with OpenAI Codex under human direction. Forces
-              is independent of Codeforces and OpenAI. Neither organization
-              endorses this project.
+              {tr(
+                "Developed entirely with OpenAI Codex under human direction. Forces is independent of Codeforces and OpenAI. Neither organization endorses this project.",
+              )}
             </p>
             {row("Concept, product direction and testing", <b>Yue3448</b>)}
             {row("Implementation", <b>OpenAI Codex</b>)}
             {row("Repository", <code>github.com/Yue3448/Forces</code>)}
             {row(
               "License",
-              <span>No project license declared</span>,
+              <span>{tr("No project license declared")}</span>,
               "shadcn/ui button · MIT",
             )}
-            <h2>Known limitations</h2>
+            <h2>{tr("Known limitations")}</h2>
             <p>
-              Local statement imports only. Manual submissions. Codeforces alone
-              judges solutions. History covers publicly visible submissions.
-              Syntax highlighting only, without language servers.
+              {tr(
+                "Local statement imports only. Manual submissions. Codeforces alone judges solutions. History covers publicly visible submissions. Syntax highlighting only, without language servers.",
+              )}
             </p>
-            <h2>Diagnostics</h2>
+            <h2>{tr("Diagnostics")}</h2>
             <p>
-              {total} cached problems · {cli} · Python{" "}
-              {found.python ? "found" : "missing"} · Kotlin{" "}
-              {found.compiler ? "found" : "missing"} · Java{" "}
-              {found.java ? "found" : "missing"}
+              {tr("{count} cached problems", { count: total })} · {tr(cli)} ·
+              Python {tr(found.python ? "found" : "missing")} · Kotlin{" "}
+              {tr(found.compiler ? "found" : "missing")} · Java{" "}
+              {tr(found.java ? "found" : "missing")}
             </p>
           </>
         )}

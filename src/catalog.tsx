@@ -1,3 +1,4 @@
+import { useInterfaceText, useInterfaceLocale } from "./i18n";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { keyOf, type Journal, type Stats } from "./practice";
@@ -19,6 +20,8 @@ export function Catalog({
   open: (p: Problem) => void;
   topics: string[];
 }) {
+  const tr = useInterfaceText();
+  const locale = useInterfaceLocale();
   const [query, search] = useState(""),
     [topic, tag] = useState(""),
     [status, filter] = useState(""),
@@ -63,43 +66,45 @@ export function Catalog({
                   ?.focus();
               }
             }}
-            aria-label="Search problems"
-            placeholder="Search by ID or title…"
+            aria-label={tr("Search problems")}
+            placeholder={tr("Search by ID or title…")}
             value={query}
             onChange={(ev) => search(ev.target.value)}
           />
           <kbd>/</kbd>
         </label>
         <select
-          aria-label="Topic"
+          aria-label={tr("Topic")}
           value={topic}
           onChange={(ev) => tag(ev.target.value)}
         >
-          <option value="">All topics</option>
+          <option value="">{tr("All topics")}</option>
           {topics.map((t) => (
             <option key={t}>{t}</option>
           ))}
         </select>
         <select
-          aria-label="Rating"
+          aria-label={tr("Rating")}
           value={rating}
           onChange={(ev) => rate(ev.target.value)}
         >
-          <option value="">All ratings</option>
+          <option value="">{tr("All ratings")}</option>
           {[...new Set(list.map((p) => p.rating ?? "Unrated"))]
             .sort((a, b) =>
               a === "Unrated" ? 1 : b === "Unrated" ? -1 : a - b,
             )
             .map((r) => (
-              <option key={r}>{r}</option>
+              <option key={r} value={r}>
+                {typeof r === "string" ? tr(r) : r}
+              </option>
             ))}
         </select>
         <select
-          aria-label="Status"
+          aria-label={tr("Status")}
           value={status}
           onChange={(ev) => filter(ev.target.value)}
         >
-          <option value="">All states</option>
+          <option value="">{tr("All states")}</option>
           {[
             "Solved",
             "No observed solve",
@@ -108,7 +113,9 @@ export function Catalog({
             "Independent",
             "Assisted",
           ].map((t) => (
-            <option key={t}>{t}</option>
+            <option key={t} value={t}>
+              {tr(t)}
+            </option>
           ))}
         </select>
         <button
@@ -120,16 +127,18 @@ export function Catalog({
             move(0);
           }}
         >
-          Clear
+          {tr("Clear")}
         </button>
       </div>
       <div className="line">
         <small>
-          {rows.length.toLocaleString()} problems · ↑ ↓ navigate · Enter to open
+          {tr("{count} problems · ↑ ↓ navigate · Enter to open", {
+            count: rows.length.toLocaleString(locale),
+          })}
         </small>
         <div className="row">
           <button
-            aria-label="Previous"
+            aria-label={tr("Previous")}
             disabled={!current}
             onClick={() => move(current - 1)}
           >
@@ -137,7 +146,7 @@ export function Catalog({
           </button>
           {current + 1} / {last + 1}
           <button
-            aria-label="Next"
+            aria-label={tr("Next")}
             disabled={current === last}
             onClick={() => move(current + 1)}
           >
@@ -147,9 +156,11 @@ export function Catalog({
       </div>
       {!rows.length ? (
         <p>
-          {list.length
-            ? "No matching problems. Clear filters to broaden your search."
-            : "No problems here yet."}
+          {tr(
+            list.length
+              ? "No matching problems. Clear filters to broaden your search."
+              : "No problems here yet.",
+          )}
         </p>
       ) : (
         <table
@@ -167,12 +178,12 @@ export function Catalog({
         >
           <thead>
             <tr>
-              <th>Save</th>
-              <th>Problem</th>
-              <th>Topics</th>
-              <th>Rating</th>
-              <th>Observed</th>
-              <th>Local</th>
+              <th>{tr("Save")}</th>
+              <th>{tr("Problem")}</th>
+              <th>{tr("Topics")}</th>
+              <th>{tr("Rating")}</th>
+              <th>{tr("Observed")}</th>
+              <th>{tr("Local")}</th>
             </tr>
           </thead>
           <tbody>
@@ -198,15 +209,16 @@ export function Catalog({
                   </td>
                   <td>
                     {stats.solved.has(k) ? (
-                      <span className="good">Solved</span>
+                      <span className="good">{tr("Solved")}</span>
                     ) : stats.attempts.has(k) ? (
-                      "Attempted"
+                      tr("Attempted")
                     ) : (
                       "—"
                     )}
                   </td>
                   <td>
-                    {entry.mark} {entry.revision && "Revision"}
+                    {entry.mark && tr(entry.mark)}{" "}
+                    {entry.revision && tr("Revision")}
                   </td>
                 </tr>
               );

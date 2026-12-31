@@ -1,4 +1,10 @@
-# Project status · 2026-12-30
+# Project status · 2026-12-31
+
+## Phase 5 · Interface language
+
+Settings → General now offers English and Русский through a [bundled language registry](src/languages.ts). The interface preference persists separately from the language of imported statements and drafts. [Design details](DESIGN.md) include the 30px Union Jack and custom azure Russian tricolor.
+
+Passed 16 Vitest tests, ESLint, Prettier, TypeScript, Vite and the standalone Tauri release build. Checked WebKitGTK on Arch using a private Xvfb display and isolated guest storage. Verified both arrow-key directions, Tab exit, Shift+Tab focus, dark and light appearance, exact tricolor pixels and Russian selection after restart. An older settings fixture opened in English and retained its Kotlin preference. A synthetic English statement and Kotlin draft remained readable and their stored records matched after both switches. Ubuntu rendering and screen-reader output remain unverified.
 
 ## Phase 5 · Linux desktop integration
 

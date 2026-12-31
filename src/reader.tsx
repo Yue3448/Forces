@@ -1,3 +1,4 @@
+import { useInterfaceText } from "./i18n";
 import { createElement, memo, useEffect, useRef, useState } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -22,6 +23,7 @@ export type Imported = {
 export type Library = { selected?: string; versions: Record<string, Imported> };
 
 function Formula({ tex }: { tex: string }) {
+  const tr = useInterfaceText();
   const node = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const target = node.current!;
@@ -38,13 +40,14 @@ function Formula({ tex }: { tex: string }) {
       });
     } catch {
       target.textContent = tex;
-      target.title = "Unsupported formula · original TeX";
+      target.title = tr("Unsupported formula · original TeX");
     }
-  }, [tex]);
+  }, [tex, tr]);
   return <span ref={node} />;
 }
 
 function Example({ label, text }: { label: string; text: string }) {
+  const tr = useInterfaceText();
   const [message, set] = useState("Copy");
   return (
     <div className="sample">
@@ -60,7 +63,7 @@ function Example({ label, text }: { label: string; text: string }) {
             }
           }}
         >
-          {message}
+          {tr(message)}
         </button>
       </div>
       <pre>{text}</pre>
@@ -75,21 +78,24 @@ const tags = new Set(
 );
 
 export const Reader = memo(function Reader({ item }: { item: Imported }) {
+  const tr = useInterfaceText();
   const examples = (
     <div key="examples">
       {!item.batch && (
-        <small>Display only · batch input and output not confirmed</small>
+        <small>
+          {tr("Display only · batch input and output not confirmed")}
+        </small>
       )}
       {item.tests.map((test, i) => (
         <div key={i}>
           <Example
             key={"in" + test.input}
-            label={"Input " + (i + 1)}
+            label={tr("Input {number}", { number: i + 1 })}
             text={test.input}
           />
           <Example
             key={"out" + test.output}
-            label={"Output " + (i + 1)}
+            label={tr("Output {number}", { number: i + 1 })}
             text={test.output}
           />
         </div>
@@ -127,12 +133,12 @@ export const Reader = memo(function Reader({ item }: { item: Imported }) {
       {item.companion ? (
         <>
           <h3>{item.title}</h3>
-          <p>Competitive Companion · limits and examples only</p>
+          <p>{tr("Competitive Companion · limits and examples only")}</p>
         </>
       ) : (
         item.incomplete && (
           <p className="warning">
-            Partial import · some content or formatting is unavailable.
+            {tr("Partial import · some content or formatting is unavailable.")}
           </p>
         )
       )}
