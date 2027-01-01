@@ -1,5 +1,13 @@
 import { useState, useLayoutEffect, useRef, type RefObject } from "react";
-import { Copy, Play, Plus, RotateCcw, Square, Trash2 } from "lucide-react";
+import {
+  Copy,
+  FlaskConical,
+  Play,
+  Plus,
+  RotateCcw,
+  Square,
+  Trash2,
+} from "lucide-react";
 import type { RuntimeProfile } from "./code-language";
 import { useInterfaceText } from "./i18n";
 import type { FileInfo, Preferences } from "./integrations";
@@ -96,11 +104,15 @@ function Diff({
       </div>
       <div ref={pair} className="case-pair">
         <div>
-          {tr("Expected output")}
+          <span className="case-diff-label" data-side="expected">
+            {tr("Expected output")}
+          </span>
           <pre>{marked(left, index, visible)}</pre>
         </div>
         <div>
-          {tr("Actual output")}
+          <span className="case-diff-label" data-side="actual">
+            {tr("Actual output")}
+          </span>
           <pre>{marked(right, index, visible)}</pre>
         </div>
       </div>
@@ -218,11 +230,45 @@ export function TestPanel({
     value.startsWith("exit ")
       ? tr("Exit code {code}", { code: value.slice(5) })
       : tr(value);
+  const toneOf = (value: string) =>
+    value === "Matched"
+      ? "ok"
+      : retryable(value)
+        ? "bad"
+        : value === "Outdated"
+          ? "warn"
+          : value === "Running…" || value === "Queued"
+            ? "running"
+            : "idle";
+  const summaryTone = busy
+    ? "running"
+    : failed.length > 0
+      ? "bad"
+      : matched > 0 && matched === cases.length
+        ? "ok"
+        : "idle";
+  const buildOutdated =
+    report.build &&
+    (report.build.source !== now.source || report.build.config !== now.config);
+  const buildTone = !report.build
+    ? "idle"
+    : buildOutdated
+      ? "warn"
+      : report.build.status === "exit 0"
+        ? "ok"
+        : "bad";
   return (
     <details className="test-panel" ref={panel}>
       <summary>
-        {tr("Local tests")} · {cases.length}
-        <small aria-live="polite">
+        <span className="test-summary-title">
+          <FlaskConical />
+          {tr("Local tests")} · {cases.length}
+        </span>
+        <small
+          className="test-summary-pill"
+          data-tone={summaryTone}
+          aria-live="polite"
+        >
           {busy
             ? report.current === "compile"
               ? tr("Compiling…")
@@ -237,63 +283,65 @@ export function TestPanel({
               })}
         </small>
       </summary>
-      <div className="case-actions">
-        <button
-          id="runSelected"
-          className="primary"
-          title={prefs.keys["Run selected"]}
-          disabled={disabled}
-          onClick={() => launch([selected])}
-        >
-          <Play />
-          {tr("Run selected")}
-        </button>
-        <button
-          id="runAll"
-          disabled={disabled}
-          title={prefs.keys["Run all"]}
-          onClick={() => launch(cases)}
-        >
-          {tr("Run all")}
-        </button>
-        {busy ? (
-          <button disabled={stopping} onClick={stop}>
-            <Square />
-            {tr(stopping ? "Stopping…" : "Stop")}
-          </button>
-        ) : (
+      <div className="test-toolbar">
+        <div className="case-actions">
           <button
-            disabled={disabled || !retries.length}
-            onClick={() => launch(retries)}
+            id="runSelected"
+            className="primary"
+            title={prefs.keys["Run selected"]}
+            disabled={disabled}
+            onClick={() => launch([selected])}
           >
-            <RotateCcw />
-            {tr("Retry failed")}
+            <Play />
+            {tr("Run selected")}
           </button>
-        )}
-        <select
-          aria-label={tr("Comparison")}
-          value={mode}
-          onChange={(ev) => save({ comparison: ev.target.value as Mode })}
-        >
-          {(["Exact", "Lines", "Tokens"] as const).map((m) => (
-            <option key={m} value={m}>
-              {tr(m)}
-            </option>
-          ))}
-        </select>
+          <button
+            id="runAll"
+            disabled={disabled}
+            title={prefs.keys["Run all"]}
+            onClick={() => launch(cases)}
+          >
+            {tr("Run all")}
+          </button>
+          {busy ? (
+            <button disabled={stopping} onClick={stop}>
+              <Square />
+              {tr(stopping ? "Stopping…" : "Stop")}
+            </button>
+          ) : (
+            <button
+              disabled={disabled || !retries.length}
+              onClick={() => launch(retries)}
+            >
+              <RotateCcw />
+              {tr("Retry failed")}
+            </button>
+          )}
+          <select
+            aria-label={tr("Comparison")}
+            value={mode}
+            onChange={(ev) => save({ comparison: ev.target.value as Mode })}
+          >
+            {(["Exact", "Lines", "Tokens"] as const).map((m) => (
+              <option key={m} value={m}>
+                {tr(m)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <small>
+          {tr("Own code only")} · {prefs.seconds} {tr("s")} ·{" "}
+          {tr(
+            mode === "Exact"
+              ? "Every character counts."
+              : mode === "Lines"
+                ? "Ignore CRLF differences and one final newline."
+                : "Compare words separated by whitespace.",
+          )}
+        </small>
       </div>
-      <small>
-        {tr("Own code only")} · {prefs.seconds} {tr("s")} ·{" "}
-        {tr(
-          mode === "Exact"
-            ? "Every character counts."
-            : mode === "Lines"
-              ? "Ignore CRLF differences and one final newline."
-              : "Compare words separated by whitespace.",
-        )}
-      </small>
       {!runnable && (
-        <p>
+        <p className="test-target-note">
           {tr("Target only · local run supports Python 3, PyPy 3 and Kotlin")}
         </p>
       )}
@@ -303,13 +351,14 @@ export function TestPanel({
         </p>
       )}
       {report.build && (
-        <div className="case-build">
-          {tr("Compilation")} ·{" "}
-          {report.build.source !== now.source ||
-          report.build.config !== now.config
-            ? tr("Outdated")
-            : statusText(report.build.status)}{" "}
-          · {report.build.ms} ms
+        <div className="case-build" data-tone={buildTone}>
+          <div className="case-build-head">
+            <span>{tr("Compilation")}</span>
+            <span className="case-badge" data-tone={buildTone}>
+              {buildOutdated ? tr("Outdated") : statusText(report.build.status)}
+            </span>
+            <span className="case-meta">{report.build.ms} ms</span>
+          </div>
           {report.build.error && <pre>{report.build.error}</pre>}
         </div>
       )}
@@ -320,18 +369,11 @@ export function TestPanel({
             <button
               key={test.id}
               aria-pressed={test.id === selected.id}
+              data-sample={test.sample ? "true" : undefined}
               onClick={() => select(test.id)}
             >
               <span title={name(test)}>{name(test)}</span>
-              <span
-                data-tone={
-                  status === "Matched"
-                    ? "ok"
-                    : retryable(status)
-                      ? "bad"
-                      : "idle"
-                }
-              >
+              <span className="case-badge" data-tone={toneOf(status)}>
                 {statusText(status)}
               </span>
               <small>{result ? result.stage.ms + " ms" : "—"}</small>
@@ -339,102 +381,107 @@ export function TestPanel({
           );
         })}
       </div>
-      <div className="case-actions">
-        {!selected.sample && (
-          <input
-            aria-label={tr("Test name")}
-            maxLength={70}
-            value={selected.name}
-            placeholder={name(selected)}
-            onChange={(ev) => edit({ name: ev.target.value })}
-          />
-        )}
-        <button disabled={busy} onClick={() => add(false)}>
-          <Plus />
-          {tr("Add test")}
-        </button>
-        <button disabled={busy} onClick={() => add(true)}>
-          <Copy />
-          {tr("Duplicate")}
-        </button>
-        {!selected.sample &&
-          (deleting === selected.id ? (
-            <>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  forget(selected.id);
-                  store(personal.filter((t) => t.id !== selected.id));
-                  select("");
-                }}
-              >
-                {tr("Confirm deletion")}
-              </button>
-              <button onClick={() => confirm("")}>{tr("Cancel")}</button>
-            </>
-          ) : (
-            <button
-              aria-label={tr("Delete")}
-              title={tr("Delete")}
-              disabled={busy}
-              onClick={() => confirm(selected.id)}
-            >
-              <Trash2 />
-            </button>
-          ))}
-      </div>
-      <div className="case-pair">
-        <label>
-          {tr("Standard input")}
-          <textarea
-            spellCheck={false}
-            readOnly={selected.sample}
-            value={selected.input}
-            onChange={(ev) => edit({ input: ev.target.value })}
-          />
-        </label>
-        <label>
-          {tr("Expected output")}
-          <textarea
-            spellCheck={false}
-            readOnly={selected.sample}
-            placeholder={tr("Unchecked")}
-            value={selected.expected ?? ""}
-            onChange={(ev) =>
-              edit({ expected: ev.target.value, savedExpected: undefined })
-            }
-          />
-        </label>
-      </div>
-      {!selected.sample && (
+      <div className="case-editor">
         <div className="case-actions">
-          <label>
+          {!selected.sample && (
             <input
-              type="checkbox"
-              checked={selected.expected !== undefined}
+              aria-label={tr("Test name")}
+              maxLength={70}
+              value={selected.name}
+              placeholder={name(selected)}
+              onChange={(ev) => edit({ name: ev.target.value })}
+            />
+          )}
+          <button disabled={busy} onClick={() => add(false)}>
+            <Plus />
+            {tr("Add test")}
+          </button>
+          <button disabled={busy} onClick={() => add(true)}>
+            <Copy />
+            {tr("Duplicate")}
+          </button>
+          {!selected.sample &&
+            (deleting === selected.id ? (
+              <>
+                <button
+                  className="case-confirm-delete"
+                  disabled={busy}
+                  onClick={() => {
+                    forget(selected.id);
+                    store(personal.filter((t) => t.id !== selected.id));
+                    select("");
+                  }}
+                >
+                  {tr("Confirm deletion")}
+                </button>
+                <button onClick={() => confirm("")}>{tr("Cancel")}</button>
+              </>
+            ) : (
+              <button
+                aria-label={tr("Delete")}
+                title={tr("Delete")}
+                disabled={busy}
+                onClick={() => confirm(selected.id)}
+              >
+                <Trash2 />
+              </button>
+            ))}
+        </div>
+        <div className="case-pair">
+          <label>
+            <span className="case-field-label">{tr("Standard input")}</span>
+            <textarea
+              spellCheck={false}
+              readOnly={selected.sample}
+              value={selected.input}
+              onChange={(ev) => edit({ input: ev.target.value })}
+            />
+          </label>
+          <label>
+            <span className="case-field-label">{tr("Expected output")}</span>
+            <textarea
+              spellCheck={false}
+              readOnly={selected.sample}
+              placeholder={tr("Unchecked")}
+              value={selected.expected ?? ""}
               onChange={(ev) =>
-                edit(
-                  ev.target.checked
-                    ? {
-                        expected: selected.savedExpected ?? "",
-                        savedExpected: undefined,
-                      }
-                    : { expected: undefined, savedExpected: selected.expected },
-                )
+                edit({ expected: ev.target.value, savedExpected: undefined })
               }
             />
-            {tr("Check output")}
           </label>
-          {selected.expected === "" && (
-            <small>{tr("Expect empty output")}</small>
-          )}
         </div>
-      )}
-      {stage && (
-        <div className="case-result">
+        {!selected.sample && (
           <div className="case-actions">
-            <strong>{statusText(status)}</strong>
-            <small>
+            <label>
+              <input
+                type="checkbox"
+                checked={selected.expected !== undefined}
+                onChange={(ev) =>
+                  edit(
+                    ev.target.checked
+                      ? {
+                          expected: selected.savedExpected ?? "",
+                          savedExpected: undefined,
+                        }
+                      : { expected: undefined, savedExpected: selected.expected },
+                  )
+                }
+              />
+              {tr("Check output")}
+            </label>
+            {selected.expected === "" && (
+              <small>{tr("Expect empty output")}</small>
+            )}
+          </div>
+        )}
+      </div>
+      {stage && (
+        <div className="case-result" data-tone={toneOf(status)}>
+          <div className="case-actions">
+            <span className="case-badge" data-tone={toneOf(status)}>
+              {statusText(status)}
+            </span>
+            <small className="case-meta">
               {stage.ms} ms · {tr(record.mode)}
             </small>
             {canCheck && (

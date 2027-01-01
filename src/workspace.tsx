@@ -158,7 +158,7 @@ export function Workspace({
   }
   return (
     <div className="workspace">
-      <div className="line">
+      <div className="line workspace-head">
         <h2>
           <code>{problemId(p)}</code>
           {p.name}
@@ -200,7 +200,7 @@ export function Workspace({
                 } as React.CSSProperties
               }
             >
-              <div className="row tabs">
+              <div className="row tabs workspace-tabs">
                 {(
                   [
                     ["Statement", BookOpen],
@@ -280,7 +280,7 @@ export function Workspace({
           </>
         )}
         <section className="editor">
-          <div className="row">
+          <div className="row editor-toolbar">
             <CodeLanguagePicker
               value={selectedLang.id}
               onChange={(nextLanguageId) => {
@@ -371,7 +371,7 @@ export function Workspace({
             save={(patch) => save(p, patch)}
             {...{ info, prefs, goTo, samples, revision }}
           />
-          <div className="line">
+          <div className="line editor-foot">
             <small>
               {tr("Submit manually on Codeforces · choose")}{" "}
               {runtimeProfile.cfLabel} {tr("· History is unlinked")}
