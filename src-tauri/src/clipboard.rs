@@ -1,8 +1,14 @@
 // Desktop actions are restricted to the bundled main window by the manifest.
 use crate::domain::{Error, Result};
 use crate::statement::{Availability, statement};
+#[cfg(target_os = "linux")]
 use gtk::{Clipboard, gdk, gio};
 use serde::Serialize;
+
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::*;
 
 pub const MAX_BYTES: usize = 1024 * 1024;
 
@@ -13,6 +19,7 @@ pub fn official_url(id: u64, index: &str) -> Result<String> {
     }
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn open_problem_page(contest_id: u64, index: String) -> Result<()> {
     let url = official_url(contest_id, &index)?;
@@ -26,6 +33,7 @@ pub struct Clip {
     data: String,
 }
 
+#[cfg(any(test, target_os = "linux"))]
 fn decode_target(bytes: Vec<u8>) -> Option<String> {
     let utf16 = match bytes.get(..2) {
         Some([0xff, 0xfe]) => Some(u16::from_le_bytes as fn([u8; 2]) -> u16),
@@ -45,6 +53,7 @@ fn decode_target(bytes: Vec<u8>) -> Option<String> {
     Some(text)
 }
 
+#[cfg(any(test, target_os = "linux"))]
 fn html_text(bytes: Vec<u8>) -> Option<String> {
     let text = decode_target(bytes)?;
     let html = text.trim_start_matches('\u{feff}').trim_end_matches('\0');
@@ -52,6 +61,7 @@ fn html_text(bytes: Vec<u8>) -> Option<String> {
         .then(|| html.to_owned())
 }
 
+#[cfg(target_os = "linux")]
 fn request_text(board: &Clipboard, send: tokio::sync::oneshot::Sender<Result<Clip>>) {
     if send.is_closed() {
         return;
@@ -68,6 +78,7 @@ fn request_text(board: &Clipboard, send: tokio::sync::oneshot::Sender<Result<Cli
     });
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn read_statement_clipboard(
     app: tauri::AppHandle,
@@ -134,6 +145,7 @@ struct Payload {
     text: Option<String>,
 }
 
+#[cfg(target_os = "linux")]
 const INSPECTABLE: [&str; 4] = [
     "text/plain",
     "text/plain;charset=utf-8",
@@ -142,6 +154,7 @@ const INSPECTABLE: [&str; 4] = [
 ];
 
 // Enumerate names, but never request browser-specific identifiers, URLs or files.
+#[cfg(target_os = "linux")]
 fn read_next(
     board: &Clipboard,
     mut result: Inspection,
@@ -167,6 +180,7 @@ fn read_next(
     });
 }
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn inspect_statement_clipboard(app: tauri::AppHandle) -> Result<Inspection> {
     let (send, receive) = tokio::sync::oneshot::channel();
@@ -218,4 +232,62 @@ fn inspection_preserves_transport_characters() {
     ] {
         assert_eq!(decode_target(data).as_deref(), Some(raw));
     }
+}
+
+#[cfg(any(test, windows))]
+fn windows_text(bytes: &[u8]) -> Option<String> {
+    let (pairs, _) = bytes.as_chunks::<2>();
+    let end = pairs.iter().position(|pair| *pair == [0, 0])?;
+    let units: Vec<_> = pairs[..end]
+        .iter()
+        .copied()
+        .map(u16::from_le_bytes)
+        .collect();
+    String::from_utf16(&units)
+        .ok()
+        .map(|s| s.replace("\r\n", "\n"))
+}
+
+#[cfg(any(test, windows))]
+fn windows_html(bytes: &[u8]) -> Option<String> {
+    // CF_HTML offsets count UTF-8 bytes. Exclude the metadata (including
+    // SourceURL) and unselected browser content from the renderer.
+    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+    let text = std::str::from_utf8(&bytes[..end]).ok()?;
+    let header = text.split('<').next()?;
+    let offset = |key| {
+        header
+            .lines()
+            .find_map(|line| line.strip_prefix(key))?
+            .trim()
+            .parse::<usize>()
+            .ok()
+    };
+    let start = offset("StartFragment:")?;
+    if start < header.len() {
+        return None;
+    }
+    text.get(start..offset("EndFragment:")?).map(str::to_owned)
+}
+
+#[test]
+fn windows_clipboard_decodes_only_the_selection() {
+    let text: Vec<_> = "т\r\n≤\0padding"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    assert_eq!(windows_text(&text).as_deref(), Some("т\n≤"));
+    assert_eq!(windows_text(&[65, 0]), None);
+    assert_eq!(windows_text(&[0, 216, 0, 0]), None);
+    let header = "Version:1.0\r\nStartFragment:0000\r\nEndFragment:0000\r\nSourceURL:https://example.invalid/\r\n<html>";
+    let start = header.len();
+    let fragment = "<p>т</p>";
+    let html = header.replacen("0000", &format!("{start:04}"), 1).replacen(
+        "0000",
+        &format!("{:04}", start + fragment.len()),
+        1,
+    ) + fragment
+        + "</html>\0";
+    assert_eq!(windows_html(html.as_bytes()).as_deref(), Some(fragment));
+    assert_eq!(windows_html(b"StartFragment:4\nEndFragment:999999\n"), None);
 }
