@@ -4,39 +4,22 @@
 
 # Forces
 
-**Спокойный настольный клиент для Linux в эстетике Rosé Pine для практики на Codeforces.**
+**Приятный настольный клиент для Linux в эстетике Rosé Pine для практики на Codeforces.**
 
 <sub><a href="README.md">English</a> · <b>Русский</b></sub>
 
 <p>
-  <a href="https://github.com/Yue3448/Forces/releases/latest"><img alt="Последний релиз" src="https://img.shields.io/github/v/release/Yue3448/Forces?style=for-the-badge&color=c4a7e7&labelColor=1e1c24" /></a>
-  <a href="https://github.com/Yue3448/Forces/actions/workflows/linux-packages.yml"><img alt="Сборка Linux-пакетов" src="https://img.shields.io/github/actions/workflow/status/Yue3448/Forces/linux-packages.yml?style=for-the-badge&label=linux%20build&color=9ccfd8&labelColor=1e1c24" /></a>
-  <a href="https://github.com/Yue3448/Forces/commits/main"><img alt="Последний коммит" src="https://img.shields.io/github/last-commit/Yue3448/Forces?style=for-the-badge&color=f6c177&labelColor=1e1c24" /></a>
-  <a href="https://github.com/Yue3448/Forces/stargazers"><img alt="Звёзды на GitHub" src="https://img.shields.io/github/stars/Yue3448/Forces?style=for-the-badge&color=ebbcba&labelColor=1e1c24" /></a>
+  <a href="https://github.com/Yue3448/Forces/releases/tag/v0.3.0"><img alt="Релиз v0.3.0" src="https://img.shields.io/badge/release-v0.3.0-c4a7e7?style=for-the-badge&labelColor=1e1c24" /></a>
+  <a href="#скачать-forces"><img alt="Arch Linux x86_64" src="https://img.shields.io/badge/Arch_Linux-x86__64-1793d1?style=for-the-badge&logo=archlinux&logoColor=e0def4&labelColor=1e1c24" /></a>
+  <a href="#скачать-forces"><img alt="Debian amd64" src="https://img.shields.io/badge/Debian-amd64-a81d33?style=for-the-badge&logo=debian&logoColor=e0def4&labelColor=1e1c24" /></a>
+  <a href="#скачать-forces"><img alt="Windows x86_64" src="https://img.shields.io/badge/Windows-x86__64-0078d4?style=for-the-badge&logo=windows&logoColor=e0def4&labelColor=1e1c24" /></a>
 </p>
 
 <p>
-  <img alt="Платформа: Linux" src="https://img.shields.io/badge/Platform-Linux-31748f?style=flat-square&logo=linux&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="Arch Linux x86_64" src="https://img.shields.io/badge/Arch_Linux-x86__64-1793d1?style=flat-square&logo=archlinux&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="Debian 13 amd64" src="https://img.shields.io/badge/Debian_13-amd64-a81d33?style=flat-square&logo=debian&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2.x-24c8db?style=flat-square&logo=tauri&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="Rust Edition 2024" src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=e0def4&labelColor=1e1c24" />
+  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=e0def4&labelColor=1e1c24" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="TypeScript 5.9" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="Vite 7" src="https://img.shields.io/badge/Vite-7-c4a7e7?style=flat-square&logo=vite&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=e0def4&labelColor=1e1c24" />
-</p>
-
-<p>
-  <img alt="CodeMirror 6" src="https://img.shields.io/badge/CodeMirror-6-d30707?style=flat-square&logo=codemirror&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="SQLite Bundled" src="https://img.shields.io/badge/SQLite-bundled-9ccfe4?style=flat-square&logo=sqlite&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="KaTeX Math" src="https://img.shields.io/badge/Math-KaTeX-9ccfd8?style=flat-square&logo=latex&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="Vitest 4" src="https://img.shields.io/badge/Tests-Vitest_4-f6c177?style=flat-square&logo=vitest&logoColor=e0def4&labelColor=1e1c24" />
-  <img alt="i18n: EN / RU" src="https://img.shields.io/badge/i18n-EN_%7C_RU-c4a7e7?style=flat-square&labelColor=1e1c24" />
-  <img alt="Неофициальный клиент" src="https://img.shields.io/badge/Status-Unofficial_%C2%B7_Non--commercial-ebbcba?style=flat-square&labelColor=1e1c24" />
-  <img alt="Разработано с OpenAI Codex" src="https://img.shields.io/badge/Built_with-OpenAI_Codex-31748f?style=flat-square&labelColor=1e1c24" />
-  <img alt="Официальный судья: Codeforces" src="https://img.shields.io/badge/Judge-Codeforces-f6c177?style=flat-square&labelColor=1e1c24" />
-  <img alt="Без входа в аккаунт" src="https://img.shields.io/badge/Auth-No_Sign--in_Required-9ccfd8?style=flat-square&labelColor=1e1c24" />
+  <img alt="Rust 2024" src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=e0def4&labelColor=1e1c24" />
+  <a href="LICENSE"><img alt="Лицензия: MIT" src="https://img.shields.io/badge/License-MIT-9ccfd8?style=flat-square&labelColor=1e1c24" /></a>
 </p>
 
 <p>
@@ -52,9 +35,13 @@
 
 ---
 
-> **О проекте.** Forces — неофициальный личный некоммерческий клиент для Linux для работы с **публичными** профилями, задачами и историей посылок Codeforces. **Единственным официальным судьёй остаётся Codeforces.** Forces не запрашивает пароли, не создаёт сессии сайта и не отправляет решения автоматически. Приложение полностью разработано с помощью **OpenAI Codex** под руководством человека (**Yue3448** — идея, развитие продукта и тестирование; **OpenAI Codex** — реализация). Ни Codeforces, ни OpenAI не аффилированы с Forces и не одобряют этот проект.
+> **О проекте.** Forces — неофициальный личный некоммерческий клиент для Linux и Windows для работы с **публичными** профилями, задачами и историей посылок Codeforces. **Единственным официальным судьёй остаётся Codeforces.** Forces не запрашивает пароли, не создаёт сессии сайта и не отправляет решения автоматически. Приложение полностью разработано с помощью **ИИ агентов** под руководством человека (**Yue3448** — идея; **ИИ агенты** — реализация). Ни Codeforces, ни OpenAI, ни Google не аффилированы с Forces и не одобряют этот проект.
 
 ---
+
+## Вступление
+
+Недавно я увлекся решением задач на Codeforces и в один момент я подумал, а что если решать задачи, в таком месте, где можно будет удобно работать одновременно с условием и кодом к решению задачи, не переключаясь между IDE и вкладкой с задачей в браузере? Так мне и пришла идея для создания этого проекта. Этот проект не является учебным или коммерческим. Я использую ИИ, чтобы создать инструмент, в котором можно будет учиться программировать без помощи ИИ.
 
 ## Возможности
 

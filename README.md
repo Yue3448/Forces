@@ -4,7 +4,7 @@
 
 # Forces
 
-**A calm, Rosé Pine–inspired desktop companion for Codeforces practice.**
+**A pleasant, Rosé Pine–inspired desktop companion for Codeforces practice.**
 
 <sub><b>English</b> · <a href="README.ru.md">Русский</a></sub>
 
@@ -36,7 +36,13 @@
 
 ---
 
-> **Disclaimer.** Forces is an unofficial, personal, non-commercial desktop client for **public** Codeforces profiles, problem metadata, and submission history. **Codeforces is the sole official judge.** Forces collects no passwords, creates no website session, and submits no solutions. Developed with **OpenAI Codex** under human direction (**Yue3448** — concept, product direction, and testing; **OpenAI Codex** — implementation). Neither Codeforces nor OpenAI endorses or is affiliated with Forces.
+> **Disclaimer.** Forces is an unofficial, personal, non-commercial desktop client for Linux and Windows for **public** Codeforces profiles, problem metadata, and submission history. **Codeforces is the sole official judge.** Forces collects no passwords, creates no website session, and submits no solutions. Developed entirely with **AI agents** under human direction (**Yue3448** — concept; **AI agents** — implementation). Neither Codeforces, OpenAI, nor Google endorses or is affiliated with Forces.
+
+---
+
+## Introduction
+
+I recently got into solving problems on Codeforces, and at one point I wondered: what if you could solve problems in a place where you can comfortably work with both the problem statement and your solution code at the same time, without switching back and forth between an IDE and a browser tab? That's how I came up with the idea for this project. This project is neither educational nor commercial. I'm using AI to build a tool where you can learn to program without the help of AI.
 
 ---
 
