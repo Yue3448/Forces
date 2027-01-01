@@ -1,4 +1,4 @@
-// Both desktop actions are restricted to the bundled main window by the manifest.
+// Desktop actions are restricted to the bundled main window by the manifest.
 use crate::domain::{Error, Result};
 use crate::statement::{Availability, statement};
 use gtk::{Clipboard, gdk, gio};
@@ -26,14 +26,14 @@ pub struct Clip {
     data: String,
 }
 
-fn html_text(bytes: Vec<u8>) -> Option<String> {
+fn decode_target(bytes: Vec<u8>) -> Option<String> {
     let utf16 = match bytes.get(..2) {
         Some([0xff, 0xfe]) => Some(u16::from_le_bytes as fn([u8; 2]) -> u16),
         Some([0xfe, 0xff]) => Some(u16::from_be_bytes as fn([u8; 2]) -> u16),
         _ => None,
     };
     let text = if let Some(decode) = utf16 {
-        let (chunks, rest) = bytes[2..].as_chunks::<2>();
+        let (chunks, rest) = bytes.as_chunks::<2>();
         if !rest.is_empty() {
             return None;
         }
@@ -42,6 +42,11 @@ fn html_text(bytes: Vec<u8>) -> Option<String> {
     } else {
         String::from_utf8(bytes).ok()?
     };
+    Some(text)
+}
+
+fn html_text(bytes: Vec<u8>) -> Option<String> {
+    let text = decode_target(bytes)?;
     let html = text.trim_start_matches('\u{feff}').trim_end_matches('\0');
     (!html.trim().is_empty() && html.len() <= MAX_BYTES && !html.contains('\0'))
         .then(|| html.to_owned())
@@ -113,5 +118,104 @@ fn decodes_html_targets_without_guessing_an_encoding() {
         vec![b'a', 0, b'b'],
     ] {
         assert!(html_text(bytes).is_none());
+    }
+}
+
+#[derive(Serialize)]
+pub struct Inspection {
+    targets: Vec<String>,
+    formats: Vec<Payload>,
+}
+
+#[derive(Serialize)]
+struct Payload {
+    name: String,
+    bytes: Option<usize>,
+    text: Option<String>,
+}
+
+const INSPECTABLE: [&str; 4] = [
+    "text/plain",
+    "text/plain;charset=utf-8",
+    "UTF8_STRING",
+    "text/html",
+];
+
+// Enumerate names, but never request browser-specific identifiers, URLs or files.
+fn read_next(
+    board: &Clipboard,
+    mut result: Inspection,
+    mut pending: Vec<String>,
+    send: tokio::sync::oneshot::Sender<Result<Inspection>>,
+) {
+    if send.is_closed() {
+        return;
+    }
+    let Some(name) = pending.pop() else {
+        let _ = send.send(Ok(result));
+        return;
+    };
+    board.request_contents(&gdk::Atom::intern(&name), move |board, data| {
+        let bytes = usize::try_from(data.length()).ok();
+        let text = match bytes {
+            Some(0) => Some(String::new()),
+            Some(n) if n <= MAX_BYTES => decode_target(data.data()),
+            _ => None,
+        };
+        result.formats.push(Payload { name, bytes, text });
+        read_next(board, result, pending, send);
+    });
+}
+
+#[tauri::command]
+pub async fn inspect_statement_clipboard(app: tauri::AppHandle) -> Result<Inspection> {
+    let (send, receive) = tokio::sync::oneshot::channel();
+    app.run_on_main_thread(move || {
+        let board = Clipboard::get(&gdk::SELECTION_CLIPBOARD);
+        board.request_contents(&gdk::Atom::intern("TARGETS"), move |board, data| {
+            let Some(atoms) = data.targets() else {
+                let _ = send.send(Err(Error::Unavailable));
+                return;
+            };
+            let targets: Vec<_> = atoms
+                .into_iter()
+                .map(|atom| atom.name().to_string())
+                .collect();
+            let pending = INSPECTABLE
+                .iter()
+                .rev()
+                .filter_map(|mime| {
+                    targets
+                        .iter()
+                        .find(|t| t.eq_ignore_ascii_case(mime))
+                        .cloned()
+                })
+                .collect();
+            read_next(
+                board,
+                Inspection {
+                    targets,
+                    formats: vec![],
+                },
+                pending,
+                send,
+            );
+        });
+    })
+    .map_err(|_| Error::Unavailable)?;
+    tokio::time::timeout(std::time::Duration::from_secs(8), receive)
+        .await
+        .map_err(|_| Error::Unavailable)?
+        .map_err(|_| Error::Unavailable)?
+}
+
+#[test]
+fn inspection_preserves_transport_characters() {
+    let raw = "\u{feff}aᵢ ≤ 10⁹\r\n\0";
+    for data in [
+        raw.as_bytes().to_vec(),
+        raw.encode_utf16().flat_map(u16::to_be_bytes).collect(),
+    ] {
+        assert_eq!(decode_target(data).as_deref(), Some(raw));
     }
 }

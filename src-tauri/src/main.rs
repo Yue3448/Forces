@@ -133,6 +133,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             snapshot,
             clipboard::read_statement_clipboard,
+            clipboard::inspect_statement_clipboard,
             clipboard::open_problem_page,
             store::statements::list_clipboard_statements,
             store::statements::save_clipboard_statement,

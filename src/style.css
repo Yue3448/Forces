@@ -1511,3 +1511,25 @@ summary:focus-visible,
   padding: 0.75rem 0;
   overflow-x: auto;
 }
+
+.clipboard-statement .clipboard-inspector {
+  width: min(800px, 94vw);
+  max-height: 90vh;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.clipboard-inspector > .row:first-child {
+  justify-content: space-between;
+  margin-top: 0;
+}
+.clipboard-inspector pre {
+  padding: 12px;
+  border-radius: var(--md);
+  background: var(--base);
+  white-space: pre-wrap;
+  max-height: 37vh;
+  min-height: 6rem;
+  overflow: auto;
+  user-select: text;
+  font: 13px/1.6 monospace;
+}

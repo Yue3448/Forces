@@ -1,4 +1,22 @@
 export const russian = {
+  "Clipboard diagnostics": "Диагностика буфера обмена",
+  Close: "Закрыть",
+  "Read clipboard": "Прочитать буфер",
+  "Reading…": "Чтение…",
+  "Clear snapshot": "Очистить вкладку",
+  "Available clipboard formats": "Доступные форматы буфера",
+  "HTML math markers": "Маркеры формул в HTML",
+  "None detected": "Не обнаружены",
+  "Plain text formats differ.": "Текстовые форматы отличаются.",
+  "{size} bytes": "{size} байт",
+  "Show Unicode escapes": "Показать коды Unicode",
+  "Unreadable or larger than 1 MiB.":
+    "Не удалось прочитать данные или превышен лимит 1 МиБ.",
+  "No supported text formats.": "Нет поддерживаемых текстовых форматов.",
+  "Copy a public expression in your browser, select its tab here and read the clipboard. Closing clears both snapshots.":
+    "Скопируйте общедоступную формулу в браузере, выберите его вкладку и нажмите «Прочитать буфер». При закрытии оба снимка удаляются.",
+  "Cannot read the clipboard. Copy an expression and try again.":
+    "Не удалось прочитать буфер. Скопируйте формулу и повторите попытку.",
   "Review math formatting": "Проверить оформление формул",
   "Ambiguous expression": "Неоднозначное выражение",
   "Original expression": "Исходное выражение",

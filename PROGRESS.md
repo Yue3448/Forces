@@ -2,7 +2,9 @@
 
 ## Phase 5 · Local clipboard inspection · 2027-01-01
 
-Added a standalone [GTK 3 inspector](docs/research/PROBLEM_RETRIEVAL.md#local-clipboard-inspector--2027-01-01) for manually comparing browser selections before conversion. Three Python tests cover decoding, marker detection and target selection. Checked a local synthetic page in Firefox and Chromium on Xvfb. No live statement, website integration, storage or application import changes.
+Moved [clipboard diagnostics](docs/research/PROBLEM_RETRIEVAL.md#local-clipboard-inspector--2027-01-01) into Workspace → Statement and removed the separate Python utility. The main window requests four allowlisted text targets on demand. Browser snapshots stay in the dialog and bypass import and persistence. The earlier synthetic Firefox and Chromium target comparison remains documented.
+
+**Checks.** Passed 42 frontend and 23 offline Rust tests, ESLint, TypeScript and the optimized Tauri build with `--no-bundle`. The live API test stayed disabled. Used an isolated Xvfb guest and a synthetic GTK clipboard owner to verify no payload requests on opening, then plain text, HTML source, marker counts and closing in the desktop app. No live Codeforces or Wayland clipboard check.
 
 ## Phase 5 · Contextual math review · 2027-01-01
 

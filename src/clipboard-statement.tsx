@@ -1,3 +1,4 @@
+import { ClipboardInspector } from "./clipboard-inspector";
 import { MathReview } from "./math-review";
 import { invoke } from "@tauri-apps/api/core";
 import { ClipboardPaste, ExternalLink, Pencil, Trash2 } from "lucide-react";
@@ -281,6 +282,7 @@ export function ClipboardStatement({
             {tr(saved ? "Re-import" : "Paste from clipboard")}
           </button>
           <kbd>Ctrl+Shift+V</kbd>
+          <ClipboardInspector />
           <button
             disabled={busy}
             onClick={() =>
