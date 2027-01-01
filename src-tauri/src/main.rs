@@ -1,12 +1,19 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod api;
 mod clipboard;
 mod domain;
 mod statement;
 mod store;
+#[cfg(target_os = "linux")]
+mod suite;
+#[cfg(windows)]
+#[path = "suite_windows.rs"]
 mod suite;
 mod sync;
 
 use domain::{Error, Result};
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::sync::{Arc, Mutex};
 use store::{Snapshot, Store};
@@ -51,9 +58,12 @@ async fn clear_catalog(db: State<'_, Database>) -> Result<()> {
 }
 
 use serde_json::Value;
+#[cfg(target_os = "linux")]
 use std::io::Write;
+#[cfg(target_os = "linux")]
 use std::process::{Command, Stdio};
 
+#[cfg(target_os = "linux")]
 #[tauri::command]
 async fn helper(service: String, request: Value) -> Result<Value> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -88,8 +98,20 @@ async fn helper(service: String, request: Value) -> Result<Value> {
     .map_err(|_| Error::Unavailable)?
 }
 
+// Both Python helpers depend on Linux services. Never launch an unsandboxed substitute.
+#[cfg(windows)]
+#[tauri::command]
+async fn helper(service: String, request: Value) -> Result<Value> {
+    match (service.as_str(), request["action"].as_str()) {
+        ("runner", Some("discover")) => Ok(serde_json::json!({})),
+        ("runner", Some("cancel")) => Ok(Value::Bool(false)),
+        _ => Err(Error::Unavailable),
+    }
+}
+
 // Offer multiple native sizes to X11 window managers. Wayland shells
 // resolve the installed icon via the desktop file matching the app_id.
+#[cfg(target_os = "linux")]
 fn set_window_icons(app: &tauri::App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     use gtk::{gdk_pixbuf::Pixbuf, prelude::GtkWindowExt};
 
@@ -115,12 +137,15 @@ fn set_window_icons(app: &tauri::App) -> std::result::Result<(), Box<dyn std::er
 fn main() {
     let result = tauri::Builder::default()
         .setup(|app| {
+            #[cfg(target_os = "linux")]
             set_window_icons(app)?;
             let path = app.path().app_data_dir()?;
             std::fs::create_dir_all(&path)?;
+            #[cfg(unix)]
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))?;
             let file = path.join("forces.sqlite3");
             let db = rusqlite::Connection::open(&file)?;
+            #[cfg(unix)]
             std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600))?;
             let store = Store::init(db).map_err(
                 |_| "Storage unavailable. Close other instances and check schema version.",
