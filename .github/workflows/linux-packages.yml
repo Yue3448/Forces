@@ -8,6 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     strategy:
@@ -15,9 +23,13 @@ jobs:
       matrix:
         include:
           - distro: arch
+            label: Arch Linux x86_64
             image: archlinux:base-devel
+            artifact: forces-x86_64.pkg.tar.zst
           - distro: debian
+            label: Debian 13 amd64
             image: rust:slim-trixie
+            artifact: forces-amd64.deb
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     timeout-minutes: 60
@@ -25,13 +37,18 @@ jobs:
       - name: Install Arch build dependencies
         if: matrix.distro == 'arch'
         run: |
-          pacman -Syu --noconfirm --needed base-devel git rust python webkit2gtk-4.1 gtk3 openssl librsvg xdotool desktop-file-utils
-          useradd -m builder
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed base-devel git rust python webkit2gtk-4.1 gtk3 openssl hicolor-icon-theme ca-certificates librsvg xdotool desktop-file-utils
+          if ! id builder >/dev/null 2>&1; then
+            useradd -m builder
+          fi
       - name: Install Debian 13 build dependencies
         if: matrix.distro == 'debian'
         run: |
+          set -euo pipefail
           apt-get update
-          apt-get install -y --no-install-recommends build-essential git curl xz-utils python3 pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev librsvg2-dev libxdo-dev desktop-file-utils
+          apt-get install -y --no-install-recommends build-essential git curl xz-utils python3 pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev librsvg2-dev libxdo-dev hicolor-icon-theme ca-certificates desktop-file-utils
+          rm -rf /var/lib/apt/lists/*
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -40,14 +57,48 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Build and verify package
+        id: build_pkg
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           CARGO_BUILD_JOBS: 3
-        run: bash packaging/linux/release.sh ${{ matrix.distro }}
+        run: |
+          set -euo pipefail
+          bash packaging/linux/release.sh "${{ matrix.distro }}"
+          asset="packages/${{ matrix.artifact }}"
+          if [[ ! -s "$asset" ]]; then
+            echo "ERROR: expected non-empty artifact $asset was not produced." >&2
+            exit 1
+          fi
+          sha=$(sha256sum "$asset" | awk '{print $1}')
+          size=$(du -h "$asset" | awk '{print $1}')
+          {
+            echo "sha256=$sha"
+            echo "size=$size"
+          } >> "$GITHUB_OUTPUT"
+      - name: Write build summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.label }}"
+            if [[ "${{ steps.build_pkg.outcome }}" == "success" ]]; then
+              echo ""
+              echo "| Field | Value |"
+              echo "| --- | --- |"
+              echo "| Status | Succeeded |"
+              echo "| Ref / Tag | \`${{ github.event.release.tag_name || github.ref_name }}\` |"
+              echo "| Image | \`${{ matrix.image }}\` |"
+              echo "| Asset | \`${{ matrix.artifact }}\` |"
+              echo "| Size | \`${{ steps.build_pkg.outputs.size }}\` |"
+              echo "| SHA-256 | \`${{ steps.build_pkg.outputs.sha256 }}\` |"
+            else
+              echo ""
+              echo "Build or verification failed for \`${{ matrix.artifact }}\` (step outcome: \`${{ steps.build_pkg.outcome }}\`)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.distro }}
-          path: packages/*
+          path: packages/${{ matrix.artifact }}
           if-no-files-found: error
           compression-level: 0
 
@@ -55,6 +106,7 @@ jobs:
     needs: build
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -62,10 +114,53 @@ jobs:
         with:
           pattern: linux-*
           merge-multiple: true
+      - name: Generate and verify checksums
+        id: checksums
+        run: |
+          set -euo pipefail
+          for asset in forces-x86_64.pkg.tar.zst forces-amd64.deb; do
+            if [[ ! -s "$asset" ]]; then
+              echo "ERROR: missing or empty release asset $asset" >&2
+              exit 1
+            fi
+          done
+          sha256sum forces-x86_64.pkg.tar.zst forces-amd64.deb > SHA256SUMS-linux
+          sha256sum -c SHA256SUMS-linux
       - name: Attach both packages and checksums to the triggering release
+        id: upload
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          sha256sum forces-x86_64.pkg.tar.zst forces-amd64.deb > SHA256SUMS-linux
-          gh release upload "$RELEASE_TAG" forces-x86_64.pkg.tar.zst forces-amd64.deb SHA256SUMS-linux --repo "$GITHUB_REPOSITORY" --clobber
+          set -euo pipefail
+          if [[ -z "$RELEASE_TAG" ]]; then
+            echo "ERROR: RELEASE_TAG is empty." >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" \
+            forces-x86_64.pkg.tar.zst \
+            forces-amd64.deb \
+            SHA256SUMS-linux \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+      - name: Write publish summary
+        if: always()
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          {
+            echo "### Release publish (\`${RELEASE_TAG:-unknown}\`)"
+            echo ""
+            if [[ "${{ steps.upload.outcome }}" == "success" ]]; then
+              echo "| Asset | Size | SHA-256 |"
+              echo "| --- | --- | --- |"
+              while read -r sha file; do
+                size=$(du -h "$file" | awk '{print $1}')
+                echo "| \`$file\` | \`$size\` | \`$sha\` |"
+              done < SHA256SUMS-linux
+              echo ""
+              echo "Checksums file: \`SHA256SUMS-linux\`"
+            else
+              echo "Publishing failed (checksums: \`${{ steps.checksums.outcome }}\`, upload: \`${{ steps.upload.outcome }}\`)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
