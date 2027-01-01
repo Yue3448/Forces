@@ -8,6 +8,14 @@ The [Wayland xdg-shell protocol](https://wayland.app/protocols/xdg-shell#xdg_top
 
 On X11 the GTK instance and class are `forces` and `Forces`. [StartupWMClass](https://specifications.freedesktop.org/desktop-entry/latest/recognized-keys.html) matches the class. GTK handles startup notification. The native window receives multiple small PNGs because the 512px default alone left _NET_WM_ICON absent on Xvfb. Panels and window managers decide where to draw icons. The two requested main categories can place the entry in both menus.
 
+## Release automation
+
+Publish a GitHub Release from a tag such as `v0.3.0` or `v0.3.0-rc.1` pointing to a commit that contains the [Linux packages workflow](../.github/workflows/linux-packages.yml). A version tag supplies the application and package versions. Other tag names use the version in package.json. For example, `v0.3.0-rc.1` becomes `0.3.0pre.rc.1` on Arch and `0.3.0~rc.1` on Debian so both package managers sort the final release higher. Keep the manifests in sync for source builds.
+
+The [published event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release) starts both builds for releases and prereleases. A tag push or a draft alone does not publish packages. Each job builds the tagged source with locked dependencies in its own distribution container. Only the upload job has write access. It waits for both builds and attaches `forces-x86_64.pkg.tar.zst`, `forces-amd64.deb` and `SHA256SUMS-linux` to that exact release.
+
+The README uses [GitHub's Latest links](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases). If a release becomes Latest immediately, the links can return 404 until the upload finishes. For uninterrupted downloads, publish with **Set as the latest release** unchecked, wait for both packages and checksums, then mark the release Latest. Rerun a failed release workflow from Actions to retry the upload. Running **Linux packages → Run workflow** manually checks the build and saves artifacts without changing a release.
+
 ## Build local packages
 
 Start with the [build prerequisites](../README.md#build-locally) and `npm ci`. Use a fresh release for the target system. Do not distribute the Arch-built Debian test archive to Ubuntu users.

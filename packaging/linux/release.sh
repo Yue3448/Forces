@@ -3,13 +3,17 @@
 set -euo pipefail
 
 version=$(node -p "require('./package.json').version")
-if [[ -n ${RELEASE_TAG:-} ]]; then
-    version=${RELEASE_TAG#v}
+tag=${RELEASE_TAG:-}
+if [[ ${tag#v} =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+    version=${tag#v}
+elif [[ -n $tag ]]; then
+    echo "Non-version tag. Using package.json version $version."
 fi
-if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
-    echo "Expected a release tag like v1.2.3 or v1.2.3-rc.1" >&2
-    exit 1
-fi
+# An alphabetic suffix directly following the last digit sorts before the
+# final release in pacman. Debian uses a tilde for the same ordering.
+arch_version=${version/-/pre.}
+arch_version=${arch_version//-/_}
+deb_version=${version/-/\~}
 
 npm ci
 export VITE_FORCES_VERSION=$version
@@ -29,7 +33,7 @@ case "$1" in
         cp -r src-tauri/icons "$stage/src-tauri/"
         cp src-tauri/target/release/forces "$stage/src-tauri/target/release/"
         cd "$stage/packaging/linux"
-        sed -i "s/^pkgver=.*/pkgver=${version//-/_}/;s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+        sed -i "s/^pkgver=.*/pkgver=$arch_version/;s/^pkgrel=.*/pkgrel=1/" PKGBUILD
         chown -R builder:builder "$stage"
         runuser -u builder -- makepkg --noconfirm
         cd - >/dev/null
@@ -49,7 +53,7 @@ case "$1" in
             install -Dm644 "src-tauri/icons/$icon" "$root/usr/share/icons/hicolor/${size}x$size/apps/forces.png"
         done
         {
-            echo "Version: ${version/-/\~}-1"
+            echo "Version: $deb_version-1"
             echo "Installed-Size: $(du -sk --apparent-size "$root/usr" | cut -f1)"
             cat packaging/linux/debian.control
         } > "$root/DEBIAN/control"

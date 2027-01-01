@@ -1,5 +1,11 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Automatic Linux release packages
+
+Added [release automation](docs/LINUX_DESKTOP.md#release-automation) and permanent download names to v0.2.0 while preserving its original assets. Downloaded both packages through the README Latest links and verified byte equality and SHA-256. A new release marked Latest can have missing links until its build finishes.
+
+[Manual GitHub Actions run](https://github.com/Yue3448/Forces/actions/runs/53134551030) built both packages from 38ce140. Downloaded the artifacts, checked package metadata, launchers, seven icons, notices and OpenSSL versions, then opened both extracted executables to guest Home on Xvfb with Arch and Debian 13 libraries respectively. The manual run skipped publication by design. No new release or system installation. Passed actionlint, ESLint, TypeScript, Vite and 22 Vitest tests. Subsequently tested prerelease version conversion locally with vercmp and dpkg. The live release upload step remains untested.
+
 ## Phase 5 · Linux downloads
 
 Approved [Forces 0.2.0](https://github.com/Yue3448/Forces/releases/tag/v0.2.0) for GitHub Releases with Arch x86_64 revision 2, Debian 13 amd64 revision 1 and SHA256SUMS. The application source matches 9b07365. The packages include third-party notices. The Arch build requires OpenSSL 4. The earlier Arch-generated Debian test archive linked to OpenSSL 4 despite declaring OpenSSL 3. Rebuilt on Arch against Debian 13 OpenSSL headers and libraries and packaged with Debian dpkg-deb. Verified Debian archive signatures and package hashes. Used makepkg --nodeps with privately extracted Arch WebKitGTK and an isolated package database.
