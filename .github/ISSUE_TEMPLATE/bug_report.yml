@@ -1,0 +1,68 @@
+name: Bug report
+description: Report a reproducible bug in Forces
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue in Forces!
+        Please do **not** include passwords, API keys, WakaTime keys, private clipboard contents, or personal handles you do not wish to share publicly.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Briefly describe the unexpected behavior and what you expected instead.
+      placeholder: Describe what happened vs. what you expected...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps needed to reproduce the issue.
+      placeholder: |
+        1. Open Forces and go to...
+        2. Click...
+        3. See error...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Forces version
+      description: Release version or commit hash (e.g. v0.3.0).
+      placeholder: v0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system / package
+      options:
+        - Arch Linux (pacman / PKGBUILD)
+        - Debian 13 (deb)
+        - Ubuntu (deb)
+        - Windows (NSIS / MSI)
+        - Built from source (Linux)
+        - Built from source (Windows)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Affected screen or feature
+      description: E.g., Problemset catalog, Workspace editor, Local test runner, Statement import, Analytics, Settings, Packaging.
+      placeholder: Problemset catalog
+  - type: textarea
+    id: environment
+    attributes:
+      label: Additional environment details (optional)
+      description: Desktop environment / compositor (Wayland, X11, Windows 11), WebKitGTK or WebView2 version, Python/Kotlin versions if using local tests.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or error details (optional)
+      description: Remove any private paths, handles, or secrets before pasting.
+      render: shell

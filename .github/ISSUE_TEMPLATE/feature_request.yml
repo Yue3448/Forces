@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest an improvement or new feature for Forces
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement to Forces!
+        Keep in mind that Forces is an unofficial, personal, non-commercial Codeforces companion — Codeforces remains the sole official judge, and Forces does not collect passwords, create website sessions, or submit solutions.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow friction or missing capability would this solve?
+      placeholder: Describe the problem you are trying to solve...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this feature working.
+      placeholder: Describe the desired behavior, UI, or shortcut...
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered (optional)
+      description: Mention any workarounds or alternative designs you considered.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Home / Analytics
+        - Problemset / Notebook catalog
+        - Workspace / Editor
+        - Local test runner
+        - Statement reader / Clipboard import
+        - Settings / Themes / i18n
+        - Packaging / Documentation
+        - Other
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context (optional)
+      description: OS, display scaling, keyboard layout, or references to existing docs/decisions.
