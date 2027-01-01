@@ -551,7 +551,7 @@ export function Settings({
             {row("Repository", <code>github.com/Yue3448/Forces</code>)}
             {row(
               "License",
-              <span>{tr("No project license declared")}</span>,
+              <span>{tr("MIT License")}</span>,
               "shadcn/ui button · MIT",
             )}
             <h2>{tr("Known limitations")}</h2>

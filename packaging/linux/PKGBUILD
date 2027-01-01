@@ -11,13 +11,12 @@
 # For an AUR source-build template using GitHub release tarballs, see PKGBUILD.aur.
 
 pkgname=forces
-pkgver=0.2.2
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Unofficial Codeforces desktop client for personal practice'
 arch=('x86_64')
 url='https://github.com/Yue3448/Forces'
-# Pending repo-root LICENSE added in parallel; update to exact SPDX ID in Stage 4.
-license=('LicenseRef-custom')
+license=('MIT')
 depends=(
     'gtk3'
     'webkit2gtk-4.1'

@@ -267,5 +267,5 @@ cargo test --locked
 
 - **Идея, направление продукта и тестирование:** Yue3448
 - **Реализация:** OpenAI Codex
-- **Лицензия проекта:** лицензия проекта не объявлена
+- **Лицензия проекта:** [MIT License](LICENSE)
 - **Сторонние компоненты:** адаптированная кнопка [shadcn/ui button](https://ui.shadcn.com/r/styles/new-york-v4/button.json) распространяется под [лицензией MIT](src/components/ui/LICENSE.md).

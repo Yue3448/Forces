@@ -1,5 +1,6 @@
 {
   "productName": "forces",
+  "version": "0.3.0",
   "identifier": "app.forces.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",

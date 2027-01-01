@@ -27,7 +27,7 @@ Selection mixes 14% of the current accent into the rail. Use a stronger secondar
 
 ## Identity and layout
 
-- Pair the original terminal in [forces.svg](src-tauri/icons/forces.svg) with the lowercase **forces.** wordmark. Use the same asset in the rail, guest welcome and About. Run `sh packaging/linux/icons.sh` with librsvg to render each desktop PNG directly from the SVG. The 512px Tauri asset is icon.png. Keep transparent corners at every size. Keep credits in About and README.
+- Pair the 3-bar Rosé Pine mark in [forces.svg](src-tauri/icons/forces.svg) with the lowercase **forces.** wordmark. Use the same asset in the rail, guest welcome and About. Run `sh packaging/linux/icons.sh` with librsvg to render each desktop PNG directly from the SVG. The 512px Tauri asset is icon.png. Keep transparent corners at every size. Keep credits in About and README.
 - Use the Linux system sans at 14px/1.5 with tabular digits, 22px page titles, 16px section headings, 13px tables and 12px metadata. The welcome headline uses 28px. Use monospace for IDs, local test data and configurable 10–32px drafts.
 - Space actions by 8px, stacks and split panels by 16px, and laptop page edges by 24–28px. On wider displays use 32–48px insets and cap reading pages at 1440px. At 960px or less collapse the rail and stack the Home and Analytics columns.
 - Center one onboarding form for new guests. Retain guest practice tools when a catalog or unfinished work exists. For tracked profiles, keep activity and recent history together beside unfinished work, recommendations and difficulty counts.

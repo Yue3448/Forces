@@ -149,7 +149,7 @@ export const russian = {
     "Неофициальный клиент Codeforces · Личный некоммерческий проект",
   "Developed entirely with OpenAI Codex under human direction. Forces is independent of Codeforces and OpenAI. Neither organization endorses this project.":
     "Приложение полностью разработано с помощью OpenAI Codex под руководством человека. Forces — независимый проект, не получивший официального одобрения Codeforces или OpenAI.",
-  "No project license declared": "Лицензия проекта не указана",
+  "MIT License": "Лицензия MIT",
   "Known limitations": "Известные ограничения",
   "Local statement imports only. Manual submissions. Codeforces alone judges solutions. History covers publicly visible submissions. Syntax highlighting only, without language servers.":
     "Условия импортируются из локальных файлов. Решения отправляются вручную и проверяются только на Codeforces. История содержит публичные посылки. Редактор поддерживает подсветку синтаксиса без языковых серверов.",

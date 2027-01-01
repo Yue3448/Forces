@@ -102,7 +102,7 @@ def heartbeat(cli, req):
     args = [
         cli,
         "--plugin",
-        "Forces/0.2.2 forces-wakatime/1.0.0",
+        "Forces/0.3.0 forces-wakatime/1.0.0",
         "--entity",
         entity,
         "--language",
