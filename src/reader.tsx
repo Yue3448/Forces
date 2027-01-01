@@ -50,7 +50,12 @@ export function Formula({
       target.title = tr("Unsupported formula · original TeX");
     }
   }, [tex, tr, display]);
-  return <span ref={node} />;
+  return (
+    <span
+      className={display ? "formula display-formula" : "formula"}
+      ref={node}
+    />
+  );
 }
 
 export function Example({ label, text }: { label: string; text: string }) {

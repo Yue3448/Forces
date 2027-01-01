@@ -1,10 +1,18 @@
+import { visit } from "unist-util-visit";
+import { toHtml } from "hast-util-to-html";
+import {
+  inline,
+  recoverFormula,
+  texScript,
+  classes as classList,
+} from "./statement-math";
 import { fromHtml } from "hast-util-from-html";
 import { toMdast } from "hast-util-to-mdast";
 import { toText } from "hast-util-to-text";
 import { toMarkdown } from "mdast-util-to-markdown";
 import { gfmTableToMarkdown } from "mdast-util-gfm-table";
 import { fromMarkdown } from "mdast-util-from-markdown";
-import { mathToMarkdown } from "mdast-util-math";
+import { mathToMarkdown, type Math as MathBlock } from "mdast-util-math";
 import { toString } from "mdast-util-to-string";
 import type { Element, ElementContent, Root as HtmlRoot } from "hast";
 import type { Code, PhrasingContent, Root, RootContent } from "mdast";
@@ -32,21 +40,6 @@ function sampleKind(s: string, inExamples: boolean) {
     return "sample-output";
 }
 
-// Only paired, explicit delimiters carry TeX. Other punctuation is serialized as text.
-function inline(value: string): PhrasingContent[] {
-  const result: PhrasingContent[] = [];
-  const pattern =
-    /(?<![\\$])(\${1,3})(?![\s$])(.+?)(?<![\\\s$])\1(?!\$)|\\\((.+?)\\\)/g;
-  let start = 0;
-  for (const match of value.matchAll(pattern)) {
-    result.push({ type: "text", value: value.slice(start, match.index) });
-    result.push({ type: "inlineMath", value: match[2] ?? match[3] });
-    start = match.index + match[0].length;
-  }
-  result.push({ type: "text", value: value.slice(start) });
-  return result;
-}
-
 const serialize = (tree: Root | RootContent) =>
   toMarkdown(tree, {
     fences: true,
@@ -68,23 +61,29 @@ function plainTree(source: string): Root {
     const line = lines[i],
       title = label(line);
     const kind = sampleKind(title, inExamples);
-    const fence = line.match(/^ {0,3}(`{3,}|~{3,})([\w+-]*)\s*$/);
+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})([\w+-]*)(?:[ \t].*)?$/);
+    if (/^(?: {4}|\t)/.test(line)) {
+      flush();
+      let end = i + 1;
+      while (end < lines.length && /^(?: {4}|\t)/.test(lines[end])) end++;
+      children.push({ type: "code", value: lines.slice(i, end).join("\n") });
+      i = end - 1;
+      continue;
+    }
     if (fence) {
       let end = i + 1;
       const closing = new RegExp(
         "^ {0,3}" + fence[1][0] + "{" + fence[1].length + ",}\\s*$",
       );
       while (end < lines.length && !closing.test(lines[end])) end++;
-      if (end < lines.length) {
-        flush();
-        children.push({
-          type: "code",
-          lang: fence[2] || undefined,
-          value: lines.slice(i + 1, end).join("\n"),
-        });
-        i = end;
-        continue;
-      }
+      flush();
+      children.push({
+        type: "code",
+        lang: fence[2] || undefined,
+        value: lines.slice(i + 1, end).join("\n"),
+      });
+      i = end;
+      continue;
     }
     const display =
       line.match(/^\s*\$\$(?!\$)(.+?)(?<!\$)\$\$\s*$/) ??
@@ -222,24 +221,6 @@ function recoveryText(tree: HtmlRoot) {
   return pieces.join("");
 }
 
-function annotatedTex(n: Element): string | undefined {
-  const stack = [n];
-  while (stack.length) {
-    const node = stack.pop()!;
-    if (
-      node.tagName === "annotation" &&
-      node.properties.encoding === "application/x-tex"
-    )
-      return node.children
-        .filter((c) => c.type === "text")
-        .map((c) => c.value)
-        .join("");
-    for (const child of node.children)
-      if (child.type === "element" && !active.has(child.tagName))
-        stack.push(child);
-  }
-}
-
 // When presentation MathML has no TeX annotation, retain its element structure
 // as readable code. Flattening a fraction or exponent would change its meaning.
 function mathSource(n: Element): string {
@@ -268,21 +249,39 @@ function htmlTree(tree: HtmlRoot) {
     if (n.type === "text") return [n];
     if (n.type !== "element") return [];
     let tag = n.tagName;
-    const classes = Array.isArray(n.properties.className)
-      ? n.properties.className
-      : [];
+    const classes = classList(n);
     if (classes.includes("input")) sample = "sample-input";
     if (classes.includes("output")) sample = "sample-output";
     if (
+      tag === "pre" &&
+      ["sample-input", "sample-output"].includes(
+        String(n.properties.dataSample),
+      )
+    )
+      sample = String(n.properties.dataSample);
+    if ((active.has(tag) && !texScript(n)) || n.properties.hidden) return [];
+    if (classes.includes("MathJax_Preview")) return [];
+    if (tag === "code")
+      return [
+        {
+          ...n,
+          properties: {},
+          children: [{ type: "text", value: preText(n.children) }],
+        },
+      ];
+    if (
       tag === "math" ||
       tag === "mjx-container" ||
-      classes.includes("katex") ||
-      classes.includes("katex-display")
+      classes.some((c) =>
+        /^(katex|katex-display|MathJax|MathJax_Display|MathJax_SVG|mjx-chtml)$/.test(
+          String(c),
+        ),
+      ) ||
+      texScript(n) ||
+      (tag === "span" && typeof n.properties.dataTex === "string")
     ) {
-      const tex = annotatedTex(n);
-      const display =
-        n.properties.display === "block" || classes.includes("katex-display");
-      if (tex !== undefined)
+      const { tex, display } = recoverFormula(n);
+      if (tex)
         return [
           {
             type: "element",
@@ -292,10 +291,7 @@ function htmlTree(tree: HtmlRoot) {
           },
         ];
       partial = true;
-      const available = String(
-        n.properties.ariaLabel ??
-          (tag === "math" ? mathSource(n) : preText(n.children)),
-      );
+      const available = String(n.properties.ariaLabel ?? mathSource(n));
       return [
         {
           type: "element",
@@ -305,20 +301,7 @@ function htmlTree(tree: HtmlRoot) {
         },
       ];
     }
-    const texType = n.properties.type;
-    if (
-      tag === "script" &&
-      (texType === "math/tex" || texType === "math/tex; mode=display")
-    ) {
-      return [
-        {
-          ...n,
-          tagName: texType === "math/tex" ? "inline-tex" : "block-tex",
-          properties: {},
-        },
-      ];
-    }
-    if (active.has(tag) || n.properties.hidden) return [];
+
     if (tag === "img") {
       partial = true;
       return [{ type: "text", value: String(n.properties.alt ?? "") }];
@@ -337,7 +320,7 @@ function htmlTree(tree: HtmlRoot) {
     }
     if (classes.includes("title")) tag = sample ? "h3" : "h1";
     if (classes.includes("section-title")) tag = "h2";
-    const children = n.children.flatMap((c) => clean(c, depth + 1, sample));
+    const children = cleanChildren(n.children, depth + 1, sample);
     if (!supported.has(tag)) return children;
     return [
       {
@@ -351,9 +334,57 @@ function htmlTree(tree: HtmlRoot) {
       },
     ];
   }
-  tree.children = tree.children.flatMap((n) =>
-    n.type === "doctype" ? [] : clean(n, 0),
-  );
+  function cleanChildren(
+    nodes: HtmlRoot["children"],
+    depth: number,
+    sample?: string,
+  ) {
+    // MathJax 2 often leaves the source script immediately after the rendering.
+    return nodes.flatMap((n, i) => {
+      if (n.type === "doctype") return [];
+      if (
+        n.type === "element" &&
+        classList(n).some((c) => String(c).startsWith("MathJax"))
+      ) {
+        let j = i + 1;
+        while (nodes[j]?.type === "text" && !toText(nodes[j]).trim()) j++;
+        const next = nodes[j];
+        if (next?.type === "element" && texScript(next)) return [];
+      }
+      return clean(n, depth, sample);
+    });
+  }
+  const cleaned = cleanChildren(tree.children, 0);
+  tree.children = cleaned;
+  // Serialize only allowlisted content, before Markdown whitespace processing.
+  function recoveryNode(n: ElementContent): ElementContent {
+    if (n.type !== "element") return n;
+    if (n.tagName === "inline-tex" || n.tagName === "block-tex")
+      return {
+        ...n,
+        tagName: "span",
+        properties: {
+          dataTex: preText(n.children),
+          display: n.tagName === "block-tex" ? "block" : "inline",
+        },
+      };
+    if (n.tagName === "pre") {
+      // HTML parsing consumes the first LF immediately after a pre start tag.
+      const value = preText(n.children);
+      return {
+        ...n,
+        properties: { dataSample: n.properties.sample },
+        children: [
+          {
+            type: "text",
+            value: value.startsWith("\n") ? "\n" + value : value,
+          },
+        ],
+      };
+    }
+    return { ...n, children: n.children.map(recoveryNode) };
+  }
+  const html = toHtml(cleaned.map(recoveryNode));
   const original = toText(tree);
   const md = toMdast(tree, {
     document: true,
@@ -380,8 +411,40 @@ function htmlTree(tree: HtmlRoot) {
       }),
       "block-tex": (_, n) => ({ type: "math", value: preText(n.children) }),
     },
-    nodeHandlers: { text: (_, n) => inline(n.value) },
+    nodeHandlers: {
+      text: (_, n) => {
+        const display =
+          n.value.match(/^\s*\\\[([\s\S]+?)\\\]\s*$/) ??
+          n.value.match(/^\s*\$\$(?!\$)([^$]+?)\$\$\s*$/);
+        return display
+          ? { type: "math", value: display[1].trim() }
+          : inline(n.value);
+      },
+    },
   }) as Root;
+  // HAST handlers may return a block inside a paragraph. A display delimiter
+  // needs its own lines or remark-math can swallow the following paragraphs.
+  md.children = md.children.flatMap((block): RootContent[] => {
+    if (block.type !== "paragraph") return [block];
+    const parts: RootContent[] = [];
+    let run: PhrasingContent[] = [];
+    for (const child of block.children as (PhrasingContent | MathBlock)[]) {
+      if (child.type === "math") {
+        if (run.length) parts.push({ type: "paragraph", children: run });
+        parts.push(child);
+        run = [];
+      } else run.push(child);
+    }
+    if (run.length) parts.push({ type: "paragraph", children: run });
+    return parts;
+  });
+  // Adjacent dollar delimiters otherwise become one longer delimiter.
+  visit(md, "inlineMath", (_, index, parent) => {
+    if (index && parent?.children[index - 1].type === "inlineMath") {
+      parent.children.splice(index, 0, { type: "text", value: " " });
+      return index + 2;
+    }
+  });
   let inExamples = false;
   for (let i = 0; i < md.children.length; i++) {
     const block = md.children[i];
@@ -399,11 +462,12 @@ function htmlTree(tree: HtmlRoot) {
         children: block.children,
       };
   }
-  return { original, markdown: serialize(md), partial };
+  return { original, html, markdown: serialize(md), partial };
 }
 
 export function convertStatement(clip: Clip) {
-  let original = clip.data,
+  let html: string | undefined,
+    original = clip.data,
     markdown = "",
     fallback = false,
     partial = false;
@@ -413,7 +477,7 @@ export function convertStatement(clip: Clip) {
       : undefined;
   if (tree) original = recoveryText(tree);
   try {
-    if (tree) ({ original, markdown, partial } = htmlTree(tree));
+    if (tree) ({ original, html, markdown, partial } = htmlTree(tree));
     else markdown = serialize(plainTree(original));
     if (!markdown.trim()) throw Error("empty");
   } catch {
@@ -428,7 +492,7 @@ export function convertStatement(clip: Clip) {
   const ru = russian.test(original),
     en = english.test(original);
   const language: StatementLanguage = ru === en ? "unknown" : ru ? "ru" : "en";
-  return { original, markdown, language, fallback, partial };
+  return { original, html, markdown, language, fallback, partial };
 }
 
 export function samplePairs(markdown: string): Sample[] {

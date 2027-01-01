@@ -1,4 +1,17 @@
 export const russian = {
+  "Original import": "Исходный материал",
+  "Original import (sanitized HTML)": "Исходный материал (очищенный HTML)",
+  "Original text": "Исходный текст",
+  "Reprocess original": "Обработать заново",
+  "Replace saved Markdown and any manual edits?":
+    "Заменить сохранённый Markdown вместе с ручными правками?",
+  "Cannot reprocess this copy. Edit Markdown manually.":
+    "Не удалось обработать копию. Отредактируйте Markdown вручную.",
+  "Math formatting": "Оформление формул",
+  "Inline math, subscripts, powers and fractions":
+    "Формула в строке, индексы, степени и дроби",
+  "For a separate formula, put $$ on its own line above and below it.":
+    "Чтобы выделить формулу в отдельный блок, напишите $$ на отдельных строках до и после неё.",
   "Scaling and Readability": "Масштаб и читаемость",
   "Interface scale": "Масштаб интерфейса",
   "Statement scale": "Масштаб условия",

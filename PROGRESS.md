@@ -1,5 +1,11 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Clipboard math and recovery · 2027-01-01
+
+Improved [formula extraction and Markdown boundaries](docs/research/PROBLEM_RETRIEVAL.md#clipboard-math-follow-up--2027-01-01). Added conservative prose normalization and localized source, original and reprocessing controls with confirmation before replacement. SQLite migration 004 adds sanitized HTML for new imports. Plain input keeps its original text. Existing copies have no historical HTML to recover. Unmarked code and ambiguous scripts need review. No website integration changes.
+
+**Checks.** Passed 32 Vitest and 22 offline Rust tests, ESLint, Prettier, cargo fmt and the optimized Tauri build with `--no-bundle` including TypeScript and Vite. Skipped the opt-in live API test. Listed Wayland clipboard targets without reading the selection. Exercised synthetic GTK clipboard import on Arch with Xvfb, WebKitGTK 2.54.4, isolated guest data and a dead HTTPS proxy. Verified HTML preference, local formula rendering, malformed TeX fallback, saved sample display, reprocessing, cancellation of replacement and read-only recovery. Checked dark at 100% and light at 200% statement scale with a horizontally overflowing summation. No live statement or browser-specific fidelity test.
+
 ## Phase 5 · UI scaling and workspace zoom · 2027-01-01
 
 Added [independent scaling](DESIGN.md#scaling-and-readability) to Appearance and Workspace in English and Russian. Kept the shipped CodeMirror 6 editor and its 15px default by request. The main window gains only the [Tauri webview zoom permission](https://v2.tauri.app/reference/javascript/api/namespacewebview/#setzoom). Checked Tauri 2.13.1 and the local Wry WebKitGTK backend on 2027-01-01. It calls WebKit’s page zoom API. The reader and editor use their own text sizes within that page.

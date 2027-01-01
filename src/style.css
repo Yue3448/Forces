@@ -1328,7 +1328,55 @@ summary:focus-visible,
   border-top: 1px solid var(--line);
   margin-block: 1em;
 }
-.markdown-reading .katex-display {
+.clipboard-statement .confirm-dialog {
+  padding: 20px;
+}
+.reading .formula {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  white-space: nowrap;
+  padding: 0.2em 0.06em;
+  overflow-y: hidden;
+}
+.reading .display-formula {
+  display: block;
+}
+.reading .formula .katex-display {
+  width: max-content;
+  min-width: 100%;
+  margin: 0.5em 0;
+}
+.markdown-reading p {
+  color: var(--text);
+  margin-block: 0.75em;
+  line-height: 1.75;
+}
+.markdown-reading li + li {
+  margin-top: 0.3em;
+}
+.markdown-reading :not(pre) > code,
+.math-guide code {
+  background: var(--panel);
+  padding: 0.12em 0.32em;
+  border-radius: var(--xs);
+  overflow-wrap: anywhere;
+}
+.math-guide {
+  margin-block: 0.75em;
+  user-select: text;
+}
+.math-guide summary {
+  cursor: pointer;
+}
+.clipboard-statement button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.markdown-reading table {
+  display: block;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
 }

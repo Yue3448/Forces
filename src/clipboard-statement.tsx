@@ -12,9 +12,15 @@ import {
 import { StatementMarkdown } from "./statement-markdown";
 import type { Problem } from "./state";
 
-type Version = { language: StatementLanguage; markdown: string };
+type Version = {
+  language: StatementLanguage;
+  markdown: string;
+  original: string;
+  html?: string | null;
+};
 type Draft = Version & {
-  original?: string;
+  importing?: boolean;
+  reprocessed?: boolean;
   fallback?: boolean;
   partial?: boolean;
 };
@@ -85,7 +91,10 @@ export function ClipboardStatement({
   const [versions, setVersions] = useState<Version[]>([]);
   const [language, select] = useState<StatementLanguage>("unknown");
   const [draft, setDraft] = useState<Draft>();
-  const [editing, edit] = useState(false);
+  const [view, setView] = useState<"preview" | "source" | "original">(
+    "preview",
+  );
+  const replace = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -158,8 +167,8 @@ export function ClipboardStatement({
           await invoke<Clip>("read_statement_clipboard", { plainOnly: true }),
         );
       }
-      setDraft(converted);
-      edit(converted.fallback);
+      setDraft({ ...converted, importing: true });
+      setView(converted.fallback ? "source" : "preview");
       setReview(false);
     } catch {
       report("No readable clipboard text. Copy up to 1 MiB and try again.");
@@ -167,7 +176,32 @@ export function ClipboardStatement({
       setBusy(false);
     }
   }
+  function reprocess(version: Version) {
+    try {
+      const converted = convertStatement(
+        version.html
+          ? { format: "html", data: version.html }
+          : { format: "text", data: version.original },
+      );
+      setDraft({
+        ...converted,
+        ...version,
+        markdown: converted.markdown,
+        reprocessed: true,
+      });
+      setReview(false);
+      report("");
+      setView("preview");
+    } catch {
+      report("Cannot reprocess this copy. Edit Markdown manually.");
+    }
+  }
+  const replacing =
+    draft &&
+    (draft.reprocessed ||
+      (draft.importing && versions.some((v) => v.language === draft.language)));
   async function save() {
+    replace.current?.close();
     if (!draft) return;
     setBusy(true);
     report("");
@@ -176,16 +210,22 @@ export function ClipboardStatement({
         key,
         language: draft.language,
         markdown: draft.markdown,
-        original: draft.original ?? null,
+        original: draft.importing ? draft.original : null,
+        html: draft.importing ? (draft.html ?? null) : null,
       });
-      const version = { language: draft.language, markdown: draft.markdown };
+      const version: Version = {
+        language: draft.language,
+        markdown: draft.markdown,
+        original: draft.original,
+        html: draft.html,
+      };
       setVersions([
         version,
         ...versions.filter((v) => v.language !== version.language),
       ]);
       select(version.language);
       setDraft(undefined);
-      edit(false);
+      setView("preview");
       report("Saved locally");
     } catch {
       report("Cannot save the statement. Your preview is still open.");
@@ -201,6 +241,7 @@ export function ClipboardStatement({
       const rest = versions.filter((v) => v.language !== language);
       setVersions(rest);
       select(rest[0]?.language ?? "unknown");
+      setView("preview");
       setReview(false);
       report("Statement deleted");
     } catch {
@@ -262,6 +303,7 @@ export function ClipboardStatement({
             disabled={busy}
             onChange={(ev) => {
               select(ev.target.value as StatementLanguage);
+              setView("preview");
               setReview(false);
               report("");
             }}
@@ -277,7 +319,7 @@ export function ClipboardStatement({
       {draft && (
         <div className="import-preview">
           <b>{tr("Statement preview")}</b>
-          {draft.original !== undefined && (
+          {draft.importing && (
             <>
               <p>
                 {tr(
@@ -313,26 +355,20 @@ export function ClipboardStatement({
             </p>
           )}
           <div className="row">
-            <button disabled={busy} onClick={() => edit(!editing)}>
-              {tr(editing ? "Preview Markdown" : "Edit Markdown")}
-            </button>
             <button
               className="primary"
               disabled={busy || !source.trim()}
-              onClick={save}
+              onClick={() =>
+                replacing ? replace.current?.showModal() : save()
+              }
             >
-              {tr(
-                draft.original !== undefined &&
-                  versions.some((v) => v.language === draft.language)
-                  ? "Replace local copy"
-                  : "Save",
-              )}
+              {tr(replacing ? "Replace local copy" : "Save")}
             </button>
             <button
               disabled={busy}
               onClick={() => {
                 setDraft(undefined);
-                edit(false);
+                setView("preview");
                 report("");
               }}
             >
@@ -341,38 +377,96 @@ export function ClipboardStatement({
           </div>
         </div>
       )}
+      <dialog ref={replace} className="confirm-dialog">
+        <h3>{tr("Replace saved Markdown and any manual edits?")}</h3>
+        <div className="row">
+          <button autoFocus onClick={() => replace.current?.close()}>
+            {tr("Cancel")}
+          </button>
+          <button onClick={save}>{tr("Replace local copy")}</button>
+        </div>
+      </dialog>
+      {current && (
+        <div className="row">
+          <button
+            disabled={busy}
+            aria-pressed={view === "preview"}
+            onClick={() => setView("preview")}
+          >
+            {tr("Preview Markdown")}
+          </button>
+          <button
+            disabled={busy}
+            aria-pressed={view === "source"}
+            onClick={() => {
+              if (!draft) setDraft({ ...current });
+              setView("source");
+              setReview(false);
+              report("");
+            }}
+          >
+            <Pencil />
+            {tr("Edit Markdown")}
+          </button>
+          <button
+            disabled={busy}
+            aria-pressed={view === "original"}
+            onClick={() => setView("original")}
+          >
+            {tr("Original import")}
+          </button>
+          {!draft && saved && (
+            <button disabled={busy} onClick={() => reprocess(saved)}>
+              {tr("Reprocess original")}
+            </button>
+          )}
+        </div>
+      )}
       {current &&
-        (editing && draft ? (
+        (view === "original" ? (
           <label>
-            {tr("Markdown source")}
+            {tr(
+              current.html
+                ? "Original import (sanitized HTML)"
+                : "Original text",
+            )}
             <textarea
               className="markdown-source"
-              spellCheck={false}
-              disabled={busy}
-              value={source}
-              onChange={(ev) =>
-                setDraft({ ...draft, markdown: ev.target.value })
-              }
+              readOnly
+              value={current.html ?? current.original}
             />
           </label>
+        ) : view === "source" && draft ? (
+          <>
+            <details className="math-guide">
+              <summary>{tr("Math formatting")}</summary>
+              <p>{tr("Inline math, subscripts, powers and fractions")}</p>
+              <code>{String.raw`$x$ · $a_{i+1}$ · $10^9$ · $\frac{a}{b}$`}</code>
+              <p>
+                {tr(
+                  "For a separate formula, put $$ on its own line above and below it.",
+                )}
+              </p>
+            </details>
+            <label>
+              {tr("Markdown source")}
+              <textarea
+                className="markdown-source"
+                spellCheck={false}
+                disabled={busy}
+                value={source}
+                onChange={(ev) =>
+                  setDraft({ ...draft, markdown: ev.target.value })
+                }
+              />
+            </label>
+          </>
         ) : (
           <StatementMarkdown source={source} />
         ))}
       {saved && !draft && (
         <>
           <div className="row">
-            <button
-              disabled={busy}
-              onClick={() => {
-                setDraft({ ...saved });
-                edit(true);
-                setReview(false);
-                report("");
-              }}
-            >
-              <Pencil />
-              {tr("Edit Markdown")}
-            </button>
             <button
               onClick={async () => {
                 try {

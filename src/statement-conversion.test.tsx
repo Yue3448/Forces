@@ -97,12 +97,109 @@ it("recovers annotated math, keeps unannotated MathML structure and retains code
     data: '<p><math display="block"><semantics><mfrac><mi>a</mi><mi>b</mi></mfrac><annotation encoding="application/x-tex">a/b</annotation></semantics></math></p><p><math><msup><mi>x</mi><mn>2</mn></msup></math></p>',
   });
   expect(rich.markdown).toContain("$$\na/b\n$$");
-  expect(rich.markdown).toContain("<msup><mi>x</mi><mn>2</mn></msup>");
-  expect(rich.partial).toBe(true);
+  expect(rich.markdown).toContain("${x}^{2}$");
+  expect(rich.partial).toBe(false);
   const plain = convertStatement({
     format: "text",
     data: "A. Steps\n2. First\n3. Second\n\n~~~\n  a * b\n\n~~~",
   });
   expect(plain.markdown).toContain("2. First");
   expect(plain.markdown).toContain("  a * b\n\n");
+});
+
+it("recognizes bounded notation without expanding identifiers or code", () => {
+  const data =
+    "Ограничения\n1 <= n <= 10^5\nДля a_i, a_{i+1}, x^2, 10^9 и O(n^2).\naᵢ ≤ x², x₁₀ и 10⁻³\nai my_var file_i a_index obj.a_i\n`a_i <= x^2`\nx = a_i ^ 2\n~~~cpp\na_i <= x^2\n~~~";
+  const { markdown } = convertStatement({ format: "text", data });
+  for (const expr of [
+    "1 \\le n \\le 10^5",
+    "a_i",
+    "a_{i+1}",
+    "x^2",
+    "10^9",
+    "O(n^2)",
+    "a_{i} \\le x^{2}",
+    "x_{10}",
+    "10^{-3}",
+  ])
+    expect(markdown).toContain("$" + expr + "$");
+  expect(markdown.match(/\$/g)).toHaveLength(18);
+  expect(markdown).toContain("`a_i <= x^2`");
+  expect(markdown).toContain("cpp\na_i <= x^2");
+});
+
+it("prefers embedded source and deduplicates MathJax and KaTeX presentations", () => {
+  const data = String.raw`<p><span class="MathJax_Preview">duplicate</span><span class="MathJax">duplicate</span> <script type="math/tex">a_i</script></p>
+ <span class="katex-display"><span class="katex"><math><semantics><mi>duplicate</mi><annotation encoding="application/x-tex">\sum_{i=1}^n a_i</annotation></semantics></math><span aria-hidden="true">duplicate</span></span></span>
+ <mjx-container><mjx-math>duplicate</mjx-math><mjx-assistive-mml><math><mfrac><msub><mi>a</mi><mi>i</mi></msub><msqrt><mi>n</mi></msqrt></mfrac></math></mjx-assistive-mml></mjx-container>
+ <p><code>x^2</code> <span data-tex="\alpha \in A">duplicate</span></p>`;
+  const copy = convertStatement({ format: "html", data });
+  expect(copy.markdown).not.toContain("duplicate");
+  expect(copy.markdown).toContain("$a_i$");
+  expect(copy.markdown).toContain("$$\n\\sum_{i=1}^n a_i\n$$");
+  expect(copy.markdown).toContain("$\\frac{{a}_{i}}{\\sqrt{n}}$");
+  expect(copy.markdown).toContain("$\\alpha \\in A$");
+  expect(copy.markdown).toContain("`x^2`");
+  expect(
+    convertStatement({ format: "html", data: copy.html! }).markdown,
+  ).toEqual(copy.markdown);
+});
+
+it("round trips exact sample pairs separately from formulas and active content", () => {
+  const data =
+    '<p onclick="private()">x^2</p><script>private()</script><div class="input"><pre>\t x^2  \n\na_i</pre></div><div class="output"><pre>$a_i$\n</pre></div><div class="input"><pre><br>  10⁹ </pre></div><div class="output"><pre>1 &lt;= n</pre></div>';
+  const copy = convertStatement({ format: "html", data });
+  expect(copy.html).not.toMatch(/private|script|onclick/);
+  for (const md of [
+    copy.markdown,
+    convertStatement({ format: "html", data: copy.html! }).markdown,
+  ])
+    expect(samplePairs(md)).toEqual([
+      { input: "\t x^2  \n\na_i", output: "$a_i$\n" },
+      { input: "\n  10⁹ ", output: "1 <= n" },
+    ]);
+  const plain = convertStatement({
+    format: "text",
+    data: "Examples\nInput\na_i \n\nOutput\n1 <= n\nInput\nx^2\nOutput\n10⁹",
+  });
+  expect(samplePairs(plain.markdown)).toEqual([
+    { input: "a_i \n\n", output: "1 <= n\n" },
+    { input: "x^2\n", output: "10⁹" },
+  ]);
+});
+
+it("keeps unsupported structures and malformed TeX readable", () => {
+  const copy = convertStatement({
+    format: "html",
+    data: "<math><mfrac><mi>x</mi></mfrac></math><p>\\(\\frac{\\)</p>",
+  });
+  expect(copy.partial).toBe(true);
+  expect(copy.markdown).toContain("<mfrac>");
+  expect(
+    renderToStaticMarkup(<StatementMarkdown source={copy.markdown} />),
+  ).toContain('class="formula"');
+});
+
+it("renders explicit block and inline math alongside surrounding prose", () => {
+  const data = String.raw`Find \(|x| \le \alpha\) in $A \subseteq \mathbb{Z}$.
+\[
+\sum_{i=1}^{n} \frac{a_i}{\sqrt{i}}
+\]`;
+  const { markdown } = convertStatement({ format: "text", data });
+  const html = renderToStaticMarkup(<StatementMarkdown source={markdown} />);
+  expect(html.match(/class="formula"/g)).toHaveLength(2);
+  expect(html).toContain('class="formula display-formula"');
+});
+
+it("keeps adjacent and embedded display formulas separate", () => {
+  const copy = convertStatement({
+    format: "html",
+    data: '<p>Start <math display="block"><mi>x</mi></math> end</p><p><math><mi>y</mi></math><math><mi>z</mi></math></p>',
+  });
+  const html = renderToStaticMarkup(
+    <StatementMarkdown source={copy.markdown} />,
+  );
+  expect(html).toContain('class="formula display-formula"');
+  expect(html).toContain("end");
+  expect(html.match(/class="formula"/g)).toHaveLength(2);
 });

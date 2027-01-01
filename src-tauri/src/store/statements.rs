@@ -30,19 +30,23 @@ impl ProblemKey {
 pub struct Version {
     language: String,
     markdown: String,
+    original: String,
+    html: Option<String>,
 }
 
 impl Store {
     fn statements(&self, key: &ProblemKey) -> Result<Vec<Version>> {
         key.url()?;
         let mut query = self.0.prepare(
-            "SELECT language, markdown FROM clipboard_statements
+            "SELECT language, markdown, original, html FROM clipboard_statements
              WHERE scope=? AND contest_id=? AND problem_index=? ORDER BY modified_at DESC, language")?;
         Ok(query
             .query_map(params![key.scope, key.contest_id, key.index], |r| {
                 Ok(Version {
                     language: r.get(0)?,
                     markdown: r.get(1)?,
+                    original: r.get(2)?,
+                    html: r.get(3)?,
                 })
             })?
             .collect::<rusqlite::Result<_>>()?)
@@ -54,6 +58,7 @@ impl Store {
         language: &str,
         markdown: &str,
         original: Option<&str>,
+        html: Option<&str>,
     ) -> Result<()> {
         let url = key.url()?;
         if !matches!(language, "unknown" | "en" | "ru")
@@ -67,17 +72,17 @@ impl Store {
             .map_err(|_| Error::Storage)?
             .as_millis() as i64;
         if let Some(text) = original {
-            if text.len() > MAX_BYTES * 2 {
+            if text.len() > MAX_BYTES * 2 || html.is_some_and(|h| h.len() > MAX_BYTES * 4) {
                 return Err(Error::InvalidResponse);
             }
             self.0.execute(
                 "INSERT INTO clipboard_statements
-                 (scope, contest_id, problem_index, language, original, markdown, url, imported_at, modified_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+                 (scope, contest_id, problem_index, language, original, markdown, url, imported_at, modified_at, html)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9)
                  ON CONFLICT(scope, contest_id, problem_index, language) DO UPDATE SET
-                 original=excluded.original, markdown=excluded.markdown, url=excluded.url,
+                 html=excluded.html,original=excluded.original, markdown=excluded.markdown, url=excluded.url,
                  imported_at=excluded.imported_at, modified_at=excluded.modified_at",
-                params![key.scope, key.contest_id, key.index, language, text, markdown, url, now],
+                params![key.scope, key.contest_id, key.index, language, text, markdown, url, now,html],
             )?;
         } else {
             let changed = self.0.execute(
@@ -122,9 +127,16 @@ pub async fn save_clipboard_statement(
     language: String,
     markdown: String,
     original: Option<String>,
+    html: Option<String>,
 ) -> Result<()> {
     worker(db, move |s| {
-        s.save_statement(&key, &language, &markdown, original.as_deref())
+        s.save_statement(
+            &key,
+            &language,
+            &markdown,
+            original.as_deref(),
+            html.as_deref(),
+        )
     })
     .await
 }
@@ -159,10 +171,16 @@ mod tests {
             .unwrap();
         let mut store = Store::init(db).unwrap();
         store
-            .save_statement(&key, "en", "# Example", Some("Example"))
+            .save_statement(
+                &key,
+                "en",
+                "# Example",
+                Some("Example"),
+                Some("<p>Example</p>"),
+            )
             .unwrap();
         store
-            .save_statement(&key, "ru", "# Пример", Some("Пример"))
+            .save_statement(&key, "ru", "# Пример", Some("Пример"), None)
             .unwrap();
         let imported: i64 = store
             .0
@@ -172,17 +190,18 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        store.save_statement(&key, "en", "# Edited", None).unwrap();
+        store
+            .save_statement(&key, "en", "# Edited", None, None)
+            .unwrap();
         store.clear_catalog().unwrap();
         drop(store);
         let store = Store::init(Connection::open(&file).unwrap()).unwrap();
         let saved = store.statements(&key).unwrap();
         assert_eq!(saved.len(), 2);
-        assert!(
-            saved
-                .iter()
-                .any(|v| v.language == "en" && v.markdown == "# Edited")
-        );
+        assert!(saved.iter().any(|v| v.language == "en"
+            && v.markdown == "# Edited"
+            && v.original == "Example"
+            && v.html.as_deref() == Some("<p>Example</p>")));
         let (original,url,first,last):(String,String,i64,i64)=store.0.query_row(
             "SELECT original,url,imported_at,modified_at FROM clipboard_statements WHERE language='en'", [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
         assert_eq!(original, "Example");
@@ -199,7 +218,7 @@ mod tests {
         assert_eq!(store.statements(&key).unwrap().len(), 1);
         assert!(
             store
-                .save_statement(&key, "other", "test", Some("test"))
+                .save_statement(&key, "other", "test", Some("test"), None)
                 .is_err()
         );
         drop(store);
