@@ -1,5 +1,13 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Forces 0.2.2 release packages · 2027-01-01
+
+Published [Forces 0.2.2](https://github.com/Yue3448/Forces/releases/tag/v0.2.2) (tag `v0.2.2`, commit `bd4f9cc`) as Latest with `forces-x86_64.pkg.tar.zst`, `forces-amd64.deb` and `SHA256SUMS-linux` built by [GitHub Actions run 53153765403](https://github.com/Yue3448/Forces/actions/runs/53153765403) (Arch 6m0s, Debian 13 5m7s, publish 16s). Bumped version to `0.2.2` across `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `packaging/linux/PKGBUILD`, `docs/LINUX_DESKTOP.md` and `src-tauri/waka.py`.
+
+**Checks.** Pre-tag offline checks passed: 4 Python helper tests (4 host-only skipped), ESLint, 67 Vitest tests, Prettier, TypeScript (`tsc --noEmit`), Vite production build, `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and 23 offline Rust tests (1 opt-in live test skipped). Downloaded both published packages and `SHA256SUMS-linux`; both checksums passed (`forces-x86_64.pkg.tar.zst`: `54e77dd5...`, `forces-amd64.deb`: `a243c605...`). Checked Arch `.PKGINFO` (`0.2.2-1`, `openssl>=4`) and Debian `control` (`0.2.2-1`, `amd64`, `libssl3t64`).
+
+**Limits.** Full system installs, upgrades and Xvfb smoke launches of the `0.2.2` release packages were not rerun in this turn.
+
 ## Phase 5 · Layout-safe Ctrl+Z and collapsible sidebar · 2027-01-01
 
 - Added a `Prec.low` `event.code`-based fallback handler in [src/editor.tsx](src/editor.tsx) alongside CodeMirror's `historyKeymap` so `Ctrl+Z` (undo), `Ctrl+Shift+Z` and `Ctrl+Y` (redo) work reliably across Latin and Cyrillic keyboard layouts (including when `keyCode === 0`).
