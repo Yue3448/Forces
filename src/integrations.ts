@@ -57,6 +57,7 @@ export const waka = (action: string, extra: object = {}) =>
   helper<string>("waka", { action, ...extra });
 export const bindings = {
   Commands: "Ctrl+K",
+  Sidebar: "Ctrl+B",
   Focus: "Ctrl+Shift+F",
   Save: "Ctrl+S",
   Home: "Alt+1",
@@ -68,18 +69,22 @@ export const bindings = {
   Settings: "Alt+7",
 };
 export function chord(e: KeyboardEvent) {
-  if (
-    e.metaKey ||
-    e.isComposing ||
-    !(e.altKey || e.ctrlKey) ||
-    !/^[a-z0-9]$/i.test(e.key)
-  )
+  if (e.metaKey || e.isComposing || !(e.altKey || e.ctrlKey)) return "";
+  let key = "";
+  if (/^[a-z0-9]$/i.test(e.key)) {
+    key = e.key.toUpperCase();
+  } else if (/^Key([A-Z])$/.test(e.code)) {
+    key = e.code.slice(3);
+  } else if (/^Digit([0-9])$/.test(e.code)) {
+    key = e.code.slice(5);
+  } else {
     return "";
+  }
   return (
     (e.ctrlKey ? "Ctrl+" : "") +
     (e.altKey ? "Alt+" : "") +
     (e.shiftKey ? "Shift+" : "") +
-    e.key.toUpperCase()
+    key
   );
 }
 export const defaults = {
@@ -90,6 +95,7 @@ export const defaults = {
   accent: "Iris",
   ui: "system-ui",
   compact: false,
+  sidebarCollapsed: false,
   interfaceScale: 100,
   statementScale: 100,
   size: 15,

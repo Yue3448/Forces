@@ -79,8 +79,65 @@ aside {
   width: 212px;
   padding: 0 12px 18px;
   gap: 18px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   flex-shrink: 0;
+}
+.aside-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 68px;
+}
+.aside-head .brand {
+  height: 68px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.sidebar-toggle {
+  padding: 7px;
+  border-radius: var(--sm);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.sidebar-toggle:hover {
+  color: var(--text);
+}
+.nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell[data-sidebar-collapsed="true"] aside {
+  width: 56px;
+  padding: 0 8px 18px;
+}
+.shell[data-sidebar-collapsed="true"] .aside-head {
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 0 2px;
+  gap: 8px;
+  min-height: auto;
+}
+.shell[data-sidebar-collapsed="true"] aside .brand {
+  height: auto;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+.shell[data-sidebar-collapsed="true"] aside .brand span,
+.shell[data-sidebar-collapsed="true"] aside .nav-label,
+.shell[data-sidebar-collapsed="true"] aside kbd {
+  display: none;
+}
+.shell[data-sidebar-collapsed="true"] aside button {
+  justify-content: center;
+  padding: 10px;
+  gap: 0;
+}
+.shell[data-sidebar-collapsed="true"] .sidebar-toggle {
+  padding: 8px;
 }
 .brand,
 .row,
@@ -630,17 +687,29 @@ textarea {
   aside {
     width: 52px;
   }
+  .aside-head {
+    flex-direction: column;
+    justify-content: center;
+    padding: 10px 0 2px;
+    gap: 8px;
+    min-height: auto;
+  }
+  aside .brand span {
+    display: none;
+  }
   aside button,
   aside .brand,
   .command {
     font-size: 0;
     gap: 0;
     padding: 8px;
+    justify-content: center;
   }
   aside kbd {
     display: none;
   }
   aside .brand {
+    height: auto;
     padding: 0;
   }
   .profile {
@@ -1089,9 +1158,15 @@ summary:focus-visible,
   border-radius: var(--xs);
 }
 @media (prefers-reduced-motion: no-preference) {
+  aside {
+    transition:
+      width 180ms ease,
+      padding 180ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
   .language-option,
   .shell,
-  aside,
   section,
   button,
   tr,

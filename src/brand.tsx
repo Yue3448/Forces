@@ -4,7 +4,7 @@ export function Brand() {
   return (
     <div className="brand">
       <img src={terminal} alt="" />
-      forces.
+      <span>forces.</span>
     </div>
   );
 }

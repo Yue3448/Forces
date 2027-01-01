@@ -17,6 +17,8 @@ import {
   historyKeymap,
   indentWithTab,
   insertNewline,
+  redo,
+  undo,
 } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -238,6 +240,32 @@ export default function Editor({
       ...(folding ? foldKeymap : []),
       { key: "Mod-Shift-d", run: copyLineDown },
     ];
+    const historyFallback = Prec.low(
+      EditorView.domEventHandlers({
+        keydown(event, view) {
+          if (
+            event.defaultPrevented ||
+            event.isComposing ||
+            !event.ctrlKey ||
+            event.altKey ||
+            event.metaKey
+          )
+            return false;
+          if (event.code === "KeyZ") {
+            const cmd = event.shiftKey ? redo : undo;
+            const handled = cmd(view);
+            event.preventDefault();
+            return handled;
+          }
+          if (event.code === "KeyY" && !event.shiftKey) {
+            const handled = redo(view);
+            event.preventDefault();
+            return handled;
+          }
+          return false;
+        },
+      }),
+    );
     instance.current?.dispatch({
       effects: compartments.current.keymap.reconfigure([
         enterOverride,
@@ -247,6 +275,7 @@ export default function Editor({
           ...defaultKeymap,
           ...historyKeymap,
         ]),
+        historyFallback,
       ]),
     });
   }, [file, autoIndent, autoCloseBrackets, autoCloseQuotes, folding]);

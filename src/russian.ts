@@ -603,4 +603,8 @@ export const russian = {
   "Next match": "Следующее совпадение",
   "No matches": "Нет совпадений",
   "Invalid regex": "Ошибка в выражении",
+  Sidebar: "Боковая панель",
+  "Collapse sidebar": "Свернуть боковую панель",
+  "Expand sidebar": "Развернуть боковую панель",
+  Navigation: "Навигация",
 };

@@ -1,5 +1,15 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Layout-safe Ctrl+Z and collapsible sidebar · 2027-01-01
+
+- Added a `Prec.low` `event.code`-based fallback handler in [src/editor.tsx](src/editor.tsx) alongside CodeMirror's `historyKeymap` so `Ctrl+Z` (undo), `Ctrl+Shift+Z` and `Ctrl+Y` (redo) work reliably across Latin and Cyrillic keyboard layouts (including when `keyCode === 0`).
+- Added a collapsible left navigation sidebar in [src/main.tsx](src/main.tsx), [src/brand.tsx](src/brand.tsx) and [src/style.css](src/style.css): 212 px expanded (218 px on wide screens), 56 px collapsed with centered icons, hidden labels, preserved active highlighting, hover tooltips and `aria-label`s, a compact toggle button (`PanelLeftClose`/`PanelLeftOpen`), a 180 ms width/padding transition (respecting `prefers-reduced-motion`), and `data-sidebar-collapsed` persistence in `Preferences`. Toggling never unmounts the workspace or CodeMirror view, preserving drafts, cursor and undo history.
+- Added `Sidebar: "Ctrl+B"` to `bindings` and `event.code` fallback to `chord()` in [src/integrations.ts](src/integrations.ts) (so `Ctrl+B` and other shortcuts work on Russian layouts), merging `bindings` with stored keys on load. Added Russian translations in [src/russian.ts](src/russian.ts).
+
+**Checks.** Passed Prettier, 67 Vitest tests (9 files, including mounted `<Editor />` undo/redo checks across EN/RU layouts and `chord()`/`conflict()` checks for `Ctrl+B` and `Ctrl+Z`), ESLint, TypeScript (`tsc --noEmit`) and Vite production build (`dist/assets/editor-ByE1K1fk.js`, 155.64 kB gzip). No Rust changes were made.
+
+**Limits.** Native Tauri/WebKitGTK visual verification and desktop binary rebuild were not rerun in this turn.
+
 ## Phase 5 · Non-intrusive CodeMirror 6 autocompletion · 2027-01-01
 
 Tightened CodeMirror 6 completion and pair-closing so normal typing is never interrupted:

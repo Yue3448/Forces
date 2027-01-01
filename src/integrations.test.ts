@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   bindings,
+  chord,
   codeforcesLanguage,
   conflict,
   defaults,
@@ -8,6 +9,7 @@ import {
   subscribeActivity,
   type FileInfo,
 } from "./integrations";
+import { russian } from "./russian";
 const file: FileInfo = { file: "abc", language: "Python" };
 it("isolates observers and removes subscriptions", () => {
   const bus = eventBus(),
@@ -50,7 +52,28 @@ it("tracks edits and navigation only while subscribed, without counting autosave
 it("detects duplicate shortcuts and protects editing", () => {
   expect(conflict(bindings, "Focus", "Ctrl+K")).toBe("Commands");
   expect(conflict(bindings, "Save", "Ctrl+C")).toBe("the editor");
+  expect(conflict(bindings, "Save", "Ctrl+Z")).toBe("the editor");
+  expect(conflict(bindings, "Save", "Ctrl+B")).toBe("Sidebar");
   expect(conflict(bindings, "Focus", "Ctrl+Shift+F")).toBeUndefined();
+});
+it("maps sidebar shortcut across Latin and Cyrillic keyboard layouts", () => {
+  expect(defaults.sidebarCollapsed).toBe(false);
+  expect(bindings.Sidebar).toBe("Ctrl+B");
+  const latin = {
+    metaKey: false,
+    isComposing: false,
+    altKey: false,
+    ctrlKey: true,
+    shiftKey: false,
+    key: "b",
+    code: "KeyB",
+  } as KeyboardEvent;
+  const cyrillic = { ...latin, key: "и", code: "KeyB" } as KeyboardEvent;
+  expect(chord(latin)).toBe("Ctrl+B");
+  expect(chord(cyrillic)).toBe("Ctrl+B");
+  expect(russian["Collapse sidebar"]).toBeTruthy();
+  expect(russian["Expand sidebar"]).toBeTruthy();
+  expect(russian.Sidebar).toBeTruthy();
 });
 it("maps display labels without assuming form IDs or conflating PyPy", () => {
   expect(codeforcesLanguage("Kotlin 1.9")).toBe("Kotlin");

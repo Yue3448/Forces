@@ -21,6 +21,8 @@ import {
   RefreshCw,
   ArrowRight,
   Database,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings2,
   Flame,
   CheckCheck,
@@ -40,6 +42,7 @@ import { Catalog } from "./catalog";
 import "./style.css";
 import { Settings } from "./settings";
 import {
+  bindings,
   chord,
   defaults,
   events,
@@ -72,6 +75,8 @@ function App() {
     ...stored,
     ...restoreScaling(stored),
     ...restoreEditorPrefs(stored as Record<string, unknown>),
+    keys: { ...bindings, ...stored.keys },
+    sidebarCollapsed: stored.sidebarCollapsed === true,
     interfaceLocale: locale,
   };
   const tr = translator(locale);
@@ -222,6 +227,13 @@ function Desktop({
   function toggle() {
     setFocus((v) => !v);
   }
+  function toggleSidebar() {
+    set({ sidebarCollapsed: !prefs.sidebarCollapsed });
+  }
+  const toggleSidebarRef = useRef(toggleSidebar);
+  useEffect(() => {
+    toggleSidebarRef.current = toggleSidebar;
+  });
   function commands() {
     search("");
     highlight(0);
@@ -244,6 +256,7 @@ function Desktop({
       if (
         destination ||
         key === keys.Commands ||
+        key === keys.Sidebar ||
         key === keys.Focus ||
         key === keys.Save
       )
@@ -251,6 +264,9 @@ function Desktop({
       if (key === keys.Commands) {
         e.preventDefault();
         commands();
+      } else if (key === keys.Sidebar) {
+        e.preventDefault();
+        if (!e.repeat) toggleSidebarRef.current();
       } else if (destination) {
         e.preventDefault();
         go(destination);
@@ -281,6 +297,10 @@ function Desktop({
   }, [page, selected, keys]);
   const actions: [string, () => void][] = [
     ...pages.map((p): [string, () => void] => [p, () => go(p)]),
+    [
+      prefs.sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar",
+      toggleSidebar,
+    ],
     ["Toggle theme", switchTheme],
     [
       "Change handle",
@@ -356,50 +376,85 @@ function Desktop({
         : tr("Refresh account to load full history.")}
     </p>
   );
+  const sidebarToggleLabel = tr(
+    prefs.sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar",
+  );
   return (
     <div
       className="shell"
       data-theme={theme}
       data-accent={prefs.accent}
       data-compact={prefs.compact}
+      data-sidebar-collapsed={prefs.sidebarCollapsed}
       style={{ fontFamily: prefs.ui }}
     >
       {!focused && (
-        <aside>
-          <Brand />
-          <button className="command" onClick={commands}>
+        <aside aria-label={tr("Navigation")}>
+          <div className="aside-head">
+            <Brand />
+            <button
+              type="button"
+              className="sidebar-toggle"
+              aria-label={sidebarToggleLabel}
+              aria-expanded={!prefs.sidebarCollapsed}
+              title={`${sidebarToggleLabel} · ${keys.Sidebar}`}
+              onClick={toggleSidebar}
+            >
+              {prefs.sidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="command"
+            aria-label={tr("Commands")}
+            title={`${tr("Commands")} · ${keys.Commands}`}
+            onClick={commands}
+          >
             <Command />
-            {tr("Commands")} <kbd>{keys.Commands}</kbd>
+            <span className="nav-label">{tr("Commands")}</span>
+            <kbd>{keys.Commands}</kbd>
           </button>
           <nav>
             {pages.map((p) => {
               const Icon = nav[p];
               return (
                 <button
+                  type="button"
                   key={p}
-                  title={keys[p]}
+                  aria-label={tr(p)}
+                  title={`${tr(p)} · ${keys[p]}`}
                   aria-current={page === p ? "page" : undefined}
                   onClick={() => go(p)}
                 >
                   <Icon />
-                  {tr(p)}
+                  <span className="nav-label">{tr(p)}</span>
                 </button>
               );
             })}
           </nav>
           <div className="bottom">
-            <button onClick={switchTheme}>
+            <button
+              type="button"
+              aria-label={tr(theme === "dark" ? "Light theme" : "Dark theme")}
+              title={tr(theme === "dark" ? "Light theme" : "Dark theme")}
+              onClick={switchTheme}
+            >
               {theme === "dark" ? <Sun /> : <Moon />}
-              {tr(theme === "dark" ? "Light theme" : "Dark theme")}
+              <span className="nav-label">
+                {tr(theme === "dark" ? "Light theme" : "Dark theme")}
+              </span>
             </button>
             <button
+              type="button"
+              aria-label={tr("Change handle")}
+              title={tr("Change handle")}
               onClick={() => {
                 go("Home");
                 edit(true);
               }}
             >
               <UserRound />
-              {tr("Change handle")}
+              <span className="nav-label">{tr("Change handle")}</span>
             </button>
           </div>
         </aside>

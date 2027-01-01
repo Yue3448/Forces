@@ -810,6 +810,121 @@ describe("non-intrusive autocompletion behavior", () => {
     }
   });
 
+  it("supports Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo/redo across English and Cyrillic layouts", () => {
+    ensureRangeRects();
+    const prevAct = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
+      .IS_REACT_ACT_ENVIRONMENT;
+    (
+      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const selectAll = { current: () => {} };
+    let latestDoc = "x = 1";
+
+    try {
+      act(() => {
+        root.render(
+          <Editor
+            selectAll={selectAll}
+            info={{ file: "undo.py", language: "Python" }}
+            prefs={defaults}
+            value={latestDoc}
+            change={(text) => {
+              latestDoc = text;
+            }}
+          />,
+        );
+      });
+
+      const content = container.querySelector<HTMLElement>(".cm-content")!;
+      content.focus();
+
+      // Make two edits separated by Tab indentation.
+      act(() => {
+        content.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Tab",
+            code: "Tab",
+            keyCode: 9,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      expect(latestDoc).toBe("    x = 1");
+
+      // Undo via standard English Ctrl+Z
+      const undoEn = new KeyboardEvent("keydown", {
+        key: "z",
+        code: "KeyZ",
+        keyCode: 90,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        content.dispatchEvent(undoEn);
+      });
+      expect(undoEn.defaultPrevented).toBe(true);
+      expect(latestDoc).toBe("x = 1");
+
+      // Redo via Ctrl+Shift+Z (Cyrillic layout with keyCode 0 fallback)
+      const redoRu = new KeyboardEvent("keydown", {
+        key: "Я",
+        code: "KeyZ",
+        keyCode: 0,
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        content.dispatchEvent(redoRu);
+      });
+      expect(redoRu.defaultPrevented).toBe(true);
+      expect(latestDoc).toBe("    x = 1");
+
+      // Undo via Cyrillic layout Ctrl+Z (keyCode 0 fallback)
+      const undoRu = new KeyboardEvent("keydown", {
+        key: "я",
+        code: "KeyZ",
+        keyCode: 0,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        content.dispatchEvent(undoRu);
+      });
+      expect(undoRu.defaultPrevented).toBe(true);
+      expect(latestDoc).toBe("x = 1");
+
+      // Redo via Ctrl+Y (Cyrillic layout with keyCode 0 fallback)
+      const redoY = new KeyboardEvent("keydown", {
+        key: "н",
+        code: "KeyY",
+        keyCode: 0,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        content.dispatchEvent(redoY);
+      });
+      expect(redoY.defaultPrevented).toBe(true);
+      expect(latestDoc).toBe("    x = 1");
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+      (
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = prevAct;
+    }
+  });
+
   it("does not open suggestions inside Python comments or ordinary strings", async () => {
     vi.useFakeTimers();
     const { view, destroy } = createTestView('# pr\ns = "pr"\n');
