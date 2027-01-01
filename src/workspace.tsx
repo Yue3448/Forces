@@ -24,6 +24,7 @@ import {
   Maximize2,
   Minimize2,
   Repeat2,
+  Search,
 } from "lucide-react";
 import type { Sample } from "./statement-conversion";
 import type { Library } from "./reader";
@@ -68,6 +69,7 @@ export function Workspace({
   const tr = useInterfaceText();
   const p = e.problem;
   const selectAll = useRef<() => void>(() => {});
+  const openFind = useRef<() => void>(() => {});
   const language = e.language ?? (e.draft ? "Python" : prefs.language);
   const file = Array.from(scope + keyOf(p))
     .reduce(
@@ -331,11 +333,20 @@ export function Workspace({
               <TextSelect />
               <span>{tr("Select draft · Ctrl+C")}</span>
             </button>
+            <button
+              title={tr("Find") + " · Ctrl+F"}
+              aria-label={tr("Find")}
+              onClick={() => openFind.current()}
+            >
+              <Search />
+              <span>{tr("Find")}</span>
+            </button>
             <ScaleControl scale="size" {...{ prefs, set }} />
           </div>
           <Suspense fallback={<p>{tr("Loading editor…")}</p>}>
             <Editor
               selectAll={selectAll}
+              openFind={openFind}
               info={info}
               prefs={prefs}
               value={e.draft ?? ""}

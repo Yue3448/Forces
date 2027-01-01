@@ -1,45 +1,52 @@
 import { useInterfaceText } from "./i18n";
 import { useEffect, useRef } from "react";
-import { EditorState, Compartment } from "@codemirror/state";
+import { Compartment, EditorState, Prec } from "@codemirror/state";
 import {
+  drawSelection,
+  dropCursor,
   EditorView,
-  keymap,
-  lineNumbers,
   highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers as lineNumbersExt,
 } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import {
-  HighlightStyle,
-  syntaxHighlighting,
-  StreamLanguage,
+  copyLineDown,
+  defaultKeymap,
+  history,
+  historyKeymap,
+  insertNewline,
+} from "@codemirror/commands";
+import {
+  bracketMatching,
+  codeFolding,
+  foldGutter,
+  foldKeymap,
+  indentOnInput,
   indentUnit,
 } from "@codemirror/language";
-import { python } from "@codemirror/lang-python";
-import { kotlin } from "@codemirror/legacy-modes/mode/clike";
-import { tags } from "@lezer/highlight";
+import { closeBracketsKeymap } from "@codemirror/autocomplete";
+import {
+  closeBracketsExtension,
+  createAutocompletionExtension,
+  createLanguageExtension,
+  createThemeExtension,
+  indentGuidesExtension,
+  rainbowBracketsExtension,
+} from "./editor-extensions";
+import { openSearch, searchExtension } from "./editor-search";
 import { events, type FileInfo, type Preferences } from "./integrations";
 
-const colors = HighlightStyle.define([
-  {
-    tag: [tags.keyword, tags.modifier, tags.controlKeyword],
-    color: "var(--accent)",
-  },
-  { tag: [tags.string, tags.regexp], color: "var(--green)" },
-  { tag: [tags.number, tags.bool, tags.atom], color: "var(--gold)" },
-  { tag: tags.comment, color: "var(--muted)", fontStyle: "italic" },
-  {
-    tag: [tags.typeName, tags.function(tags.variableName)],
-    color: "var(--blue)",
-  },
-]);
 export default function Editor({
   selectAll,
+  openFind,
   info,
   prefs,
   value,
   change,
 }: {
   selectAll: React.RefObject<() => void>;
+  openFind?: React.RefObject<() => void>;
   info: FileInfo;
   prefs: Preferences;
   value: string;
@@ -47,41 +54,94 @@ export default function Editor({
 }) {
   const tr = useInterfaceText();
   const host = useRef<HTMLDivElement>(null);
-  const current = useRef({ change, value });
+  const current = useRef({
+    change,
+    value,
+    file: info.file,
+    language: info.language,
+    tr,
+  });
   useEffect(() => {
-    current.current = { change, value };
-  }, [change, value]);
+    current.current = {
+      change,
+      value,
+      file: info.file,
+      language: info.language,
+      tr,
+    };
+  }, [change, value, info.file, info.language, tr]);
+
+  const {
+    font,
+    size,
+    tabs,
+    wrap,
+    map,
+    syntax,
+    lineHeight,
+    lineNumbers,
+    indentGuides,
+    activeLine,
+    rainbowBrackets,
+    autoCloseBrackets,
+    autoCloseQuotes,
+    bracketMatching: matchBrackets,
+    autoIndent,
+    insertSpaces,
+    codeFolding: folding,
+    autocompletion: enableCompletion,
+    activateOnTyping,
+    snippets,
+    customSnippets,
+    disabledSnippets,
+    interfaceScale,
+  } = prefs;
   const { file, language } = info;
-  const { tabs, wrap, syntax, map, size, font } = prefs;
-  const wrapping = useRef(new Compartment());
+
+  const compartments = useRef({
+    language: new Compartment(),
+    theme: new Compartment(),
+    appearance: new Compartment(),
+    editing: new Compartment(),
+    intelligence: new Compartment(),
+    keymap: new Compartment(),
+    aria: new Compartment(),
+  });
   const instance = useRef<EditorView | null>(null);
+
+  // Recreate the EditorView only when switching buffers (file).
+  // All editor settings reconfigure via Compartments to preserve undo history.
   useEffect(() => {
+    const c = compartments.current;
+    const trFn = (key: string) => current.current.tr(key);
     const view = new EditorView({
       parent: host.current!,
       doc: current.current.value,
       extensions: [
-        language === "Python" ? python() : StreamLanguage.define(kotlin),
-        lineNumbers(),
-        highlightActiveLine(),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
-        EditorState.tabSize.of(tabs),
-        indentUnit.of(" ".repeat(tabs)),
-        EditorView.contentAttributes.of({
-          "aria-label": tr("Source draft"),
-          spellcheck: "false",
-        }),
-        syntax === "Plain" ? [] : syntaxHighlighting(colors),
-        EditorView.theme({
-          "&": { fontSize: "var(--draft-size)" },
-          ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.6" },
-          ".cm-tooltip, .cm-panel": { fontSize: "inherit" },
-        }),
-        wrapping.current.of([]),
+        drawSelection(),
+        dropCursor(),
+        EditorState.allowMultipleSelections.of(true),
+        searchExtension(trFn),
+        c.language.of([]),
+        c.theme.of([]),
+        c.appearance.of([]),
+        c.editing.of([]),
+        c.intelligence.of([]),
+        c.keymap.of([]),
+        c.aria.of(
+          EditorView.contentAttributes.of({
+            "aria-label": trFn("Source draft"),
+            spellcheck: "false",
+          }),
+        ),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) current.current.change(u.state.doc.toString());
           else if (u.selectionSet && u.view.hasFocus)
-            events.emit("activity", { file, language });
+            events.emit("activity", {
+              file: current.current.file,
+              language: current.current.language,
+            });
         }),
       ],
     });
@@ -90,24 +150,133 @@ export default function Editor({
       view.focus();
       view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } });
     };
-    events.emit("opened", { file, language });
+    if (openFind) {
+      openFind.current = () => {
+        openSearch(view, false);
+      };
+    }
+    events.emit("opened", { file, language: current.current.language });
     return () => {
       selectAll.current = () => {};
+      if (openFind) openFind.current = () => {};
       instance.current = null;
       view.destroy();
     };
-  }, [file, language, tabs, syntax, selectAll, tr]);
+  }, [file, selectAll, openFind]);
+
   useEffect(() => {
     instance.current?.dispatch({
-      effects: wrapping.current.reconfigure(
-        wrap ? EditorView.lineWrapping : [],
+      effects: compartments.current.language.reconfigure(
+        createLanguageExtension(
+          language,
+          snippets,
+          customSnippets,
+          disabledSnippets,
+          insertSpaces,
+          tabs,
+        ),
       ),
     });
-  }, [wrap, file, language, tabs, syntax, tr]);
+  }, [
+    file,
+    language,
+    snippets,
+    customSnippets,
+    disabledSnippets,
+    insertSpaces,
+    tabs,
+  ]);
+
+  useEffect(() => {
+    instance.current?.dispatch({
+      effects: compartments.current.theme.reconfigure(
+        createThemeExtension(syntax, lineHeight),
+      ),
+    });
+  }, [file, syntax, lineHeight]);
+
+  useEffect(() => {
+    instance.current?.dispatch({
+      effects: compartments.current.appearance.reconfigure([
+        lineNumbers ? lineNumbersExt() : [],
+        activeLine ? [highlightActiveLine(), highlightActiveLineGutter()] : [],
+        wrap ? EditorView.lineWrapping : [],
+        indentGuides ? indentGuidesExtension() : [],
+        rainbowBrackets ? rainbowBracketsExtension() : [],
+      ]),
+    });
+  }, [file, lineNumbers, activeLine, wrap, indentGuides, rainbowBrackets]);
+
+  useEffect(() => {
+    instance.current?.dispatch({
+      effects: compartments.current.editing.reconfigure([
+        EditorState.tabSize.of(tabs),
+        indentUnit.of(insertSpaces ? " ".repeat(tabs) : "\t"),
+        autoIndent ? indentOnInput() : [],
+        matchBrackets ? bracketMatching() : [],
+        closeBracketsExtension(language, autoCloseBrackets, autoCloseQuotes),
+        folding
+          ? [
+              codeFolding(),
+              foldGutter({
+                openText: "▾",
+                closedText: "▸",
+              }),
+            ]
+          : [],
+      ]),
+    });
+  }, [
+    file,
+    language,
+    tabs,
+    insertSpaces,
+    autoIndent,
+    matchBrackets,
+    autoCloseBrackets,
+    autoCloseQuotes,
+    folding,
+  ]);
+
+  useEffect(() => {
+    instance.current?.dispatch({
+      effects: compartments.current.intelligence.reconfigure(
+        createAutocompletionExtension(enableCompletion, activateOnTyping),
+      ),
+    });
+  }, [file, enableCompletion, activateOnTyping]);
+
+  useEffect(() => {
+    const enterOverride = autoIndent
+      ? []
+      : Prec.high(keymap.of([{ key: "Enter", run: insertNewline }]));
+    const extraKeys = [
+      ...(autoCloseBrackets || autoCloseQuotes ? closeBracketsKeymap : []),
+      ...(folding ? foldKeymap : []),
+      { key: "Mod-Shift-d", run: copyLineDown },
+    ];
+    instance.current?.dispatch({
+      effects: compartments.current.keymap.reconfigure([
+        enterOverride,
+        keymap.of([...extraKeys, ...defaultKeymap, ...historyKeymap]),
+      ]),
+    });
+  }, [file, autoIndent, autoCloseBrackets, autoCloseQuotes, folding]);
+
+  useEffect(() => {
+    instance.current?.dispatch({
+      effects: compartments.current.aria.reconfigure(
+        EditorView.contentAttributes.of({
+          "aria-label": tr("Source draft"),
+          spellcheck: "false",
+        }),
+      ),
+    });
+  }, [file, tr]);
 
   useEffect(() => {
     instance.current?.requestMeasure();
-  }, [size, font, prefs.interfaceScale]);
+  }, [size, font, lineHeight, tabs, interfaceScale]);
 
   return (
     <div

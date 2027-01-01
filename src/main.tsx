@@ -1,6 +1,7 @@
 import { InterfaceLocaleContext, translator, useInterfaceText } from "./i18n";
 import { interfaceLanguage } from "./languages";
 import { restoreScaling, useScaling } from "./scaling";
+import { restoreEditorPrefs } from "./editor-config";
 import { Brand } from "./brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -66,10 +67,11 @@ function App() {
     defaults,
   );
   const locale = interfaceLanguage(stored.interfaceLocale).locale;
-  const prefs = {
+  const prefs: Preferences = {
     ...defaults,
     ...stored,
     ...restoreScaling(stored),
+    ...restoreEditorPrefs(stored as Record<string, unknown>),
     interfaceLocale: locale,
   };
   const tr = translator(locale);
@@ -258,8 +260,13 @@ function Desktop({
       } else if (key === keys.Save && page === "Workspace" && selected) {
         e.preventDefault();
         if (!e.repeat) document.getElementById("saveDraft")?.click();
-      } else if (e.key === "Escape") setFocus(false);
-      else if (
+      } else if (e.key === "Escape") {
+        if (
+          document.querySelector(".cm-tooltip-autocomplete, .cm-search-panel")
+        )
+          return;
+        setFocus(false);
+      } else if (
         e.key === "/" &&
         !(e.target as HTMLElement).closest(
           "textarea,input,select,[contenteditable]",

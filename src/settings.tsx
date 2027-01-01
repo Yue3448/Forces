@@ -1,4 +1,6 @@
 import { ScalingSettings, ScaleControl } from "./scaling";
+import { SnippetManager } from "./editor-snippets";
+import { editorResetDefaults, languageProviders } from "./editor-config";
 import { version } from "../package.json";
 import { useInterfaceText } from "./i18n";
 import { LanguageSelector } from "./language-selector";
@@ -250,23 +252,29 @@ export function Settings({
         )}
         {section === "Editor" && (
           <>
+            <h3>{tr("Appearance")}</h3>
             {pick("Font family", "font", [
               "monospace",
               "DejaVu Sans Mono",
               "Liberation Mono",
+              "JetBrains Mono",
+              "Fira Code",
               "sans-serif",
             ])}
             <div className="setting scale-setting">
               {tr("Editor font size")}
               <ScaleControl scale="size" prefs={p} set={set} slider />
             </div>
-            {pick(
-              "Tab size",
-              "tabs",
-              [2, 4, 8],
-              "Tab leaves the editor. Indentation uses spaces.",
-            )}
+            {pick("Line height", "lineHeight", [1.2, 1.4, 1.5, 1.6, 1.8, 2.0])}
+            {toggle("Line numbers", "lineNumbers")}
             {toggle("Word wrap", "wrap")}
+            {toggle("Indentation guides", "indentGuides")}
+            {toggle("Active line highlighting", "activeLine")}
+            {toggle(
+              "Rainbow brackets",
+              "rainbowBrackets",
+              "Color nested (), [] and {} using the syntax tree.",
+            )}
             {toggle("Minimap", "map")}
             {pick("Editor theme", "syntax", [
               "Adaptive",
@@ -274,6 +282,64 @@ export function Settings({
               "Light",
               "Plain",
             ])}
+
+            <h3>{tr("Editing")}</h3>
+            {toggle("Automatic bracket completion", "autoCloseBrackets")}
+            {toggle("Automatic quote completion", "autoCloseQuotes")}
+            {toggle("Bracket matching", "bracketMatching")}
+            {toggle("Automatic indentation", "autoIndent")}
+            {pick(
+              "Tab size",
+              "tabs",
+              [2, 4, 8],
+              "Tab leaves the editor unless accepting a completion or navigating snippet fields.",
+            )}
+            {toggle("Insert spaces", "insertSpaces")}
+            {toggle("Code folding", "codeFolding")}
+            <p className="editor-shortcuts-hint">
+              {tr(
+                "Ctrl+F Find · Ctrl+H Replace · Ctrl+]/[ Indent · Ctrl+/ Comment · Alt+↑/↓ Move line · Ctrl+Shift+D Duplicate · Ctrl+Alt+↑/↓ Multi-cursor · Ctrl+Space Complete",
+              )}
+            </p>
+
+            <h3>{tr("Intelligence")}</h3>
+            {toggle(
+              "Autocompletion",
+              "autocompletion",
+              "Native syntax and document-symbol suggestions. No AI completion.",
+            )}
+            {toggle("Completion while typing", "activateOnTyping")}
+            {toggle("Snippets", "snippets")}
+            <SnippetManager prefs={p} set={set} />
+
+            <h3>{tr("Language tools")}</h3>
+            {languageProviders.map((provider) =>
+              row(
+                provider.language,
+                <span className="provider-badge">
+                  {tr(provider.status === "ready" ? "Ready" : "Unavailable")}
+                </span>,
+                provider.note,
+              ),
+            )}
+            {row(
+              "Ruff linting and formatting",
+              <span className="provider-badge">{tr("Deferred")}</span>,
+              "Planned for a separate backend phase.",
+            )}
+            {row(
+              "Language servers (LSP)",
+              <span className="provider-badge">{tr("Deferred")}</span>,
+              "Planned separately for Pyright, clangd, rust-analyzer and Kotlin.",
+            )}
+            <div className="row">
+              <button
+                type="button"
+                onClick={() => set({ ...editorResetDefaults })}
+              >
+                {tr("Restore defaults")}
+              </button>
+            </div>
           </>
         )}
         {section === "Languages" && (

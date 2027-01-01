@@ -1,6 +1,7 @@
 import { defaultLocale, type InterfaceLocale } from "./languages";
 import { invoke } from "@tauri-apps/api/core";
 import type { Submission } from "./state";
+import { editorExtraDefaults } from "./editor-config";
 export type Language = "Python" | "Kotlin";
 export type FileInfo = { file: string; language: Language };
 type Events = {
@@ -98,6 +99,7 @@ export const defaults = {
   tabs: 4,
   map: false,
   syntax: "Adaptive",
+  ...editorExtraDefaults,
   language: "Python" as Language,
   python: "",
   compiler: "",

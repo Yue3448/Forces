@@ -96,3 +96,9 @@ Practice picks take the first four catalog matches within the inclusive rating r
 ## Phase 5 preferences
 
 Settings uses wrapping category buttons and compact rows with labels, hints and native controls. The defaults above remain available. Ocean and Mint reuse the blue and green tokens for accents. Compact mode reduces padding. The editor can follow the shell, use either palette independently or suppress highlighting. The optional minimap summarizes line widths and supports pointer jumps. The footer opens Integrations and shows WakaTime status separately from public sync. About identifies the project and contributors alongside local diagnostics. Local test results stay in the workspace with separate standard output and diagnostics.
+
+## Editor experience
+
+Settings → Editor is grouped into Appearance, Editing, Intelligence and Language tools with a scoped Restore defaults action. Nested brackets use a restrained five-color Rosé Pine palette (Gold `#F6C177`, Iris `#C4A7E7`, Foam `#9CCFD8`, Rose `#EBBCBA`, Pine `#31748F` in dark mode with higher-contrast equivalents in light mode) and subtle wavy underlines for unmatched brackets. Matching bracket highlights, indentation guides (with an accent active guide), fold gutters, completion popups, snippet placeholders and the search/replace panel all follow the active theme and independent editor font scale with rounded corners and soft borders.
+
+Tab exits CodeMirror when no completion popup is open and no snippet field is active. `Ctrl+F` opens Find, `Ctrl+H` opens Replace, `Ctrl+Space` triggers completion, `Ctrl+]`/`Ctrl+[` indents or outdents, `Ctrl+/` toggles line comments, `Alt+↑/↓` moves lines, `Ctrl+Shift+D` duplicates lines and `Ctrl+Alt+↑/↓` adds cursors. Pressing `Escape` dismisses open completion popups or the search panel before leaving Focus Mode.
