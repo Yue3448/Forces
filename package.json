@@ -12,6 +12,7 @@
     "format": "prettier --write src *.ts *.js *.json index.html"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-python": "^6.2.1",
     "@codemirror/language": "^6.13.1",
@@ -27,8 +28,8 @@
     "hast-util-to-html": "^9.0.7",
     "hast-util-to-mdast": "^10.1.4",
     "hast-util-to-text": "^4.0.5",
-    "katex": "^0.19.6",
-    "lucide-react": "^1.23.0",
+    "katex": "^0.19.8",
+    "lucide-react": "^1.98.0",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm-table": "^2.0.1",
     "mdast-util-math": "^3.0.0",
