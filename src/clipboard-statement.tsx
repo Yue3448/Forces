@@ -1,3 +1,4 @@
+import { MathReview } from "./math-review";
 import { invoke } from "@tauri-apps/api/core";
 import { ClipboardPaste, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -91,7 +92,7 @@ export function ClipboardStatement({
   const [versions, setVersions] = useState<Version[]>([]);
   const [language, select] = useState<StatementLanguage>("unknown");
   const [draft, setDraft] = useState<Draft>();
-  const [view, setView] = useState<"preview" | "source" | "original">(
+  const [view, setView] = useState<"preview" | "source" | "original" | "math">(
     "preview",
   );
   const replace = useRef<HTMLDialogElement>(null);
@@ -415,6 +416,17 @@ export function ClipboardStatement({
           >
             {tr("Original import")}
           </button>
+          <button
+            disabled={busy}
+            aria-pressed={view === "math"}
+            onClick={() => {
+              setView("math");
+              setReview(false);
+              report("");
+            }}
+          >
+            {tr("Review math formatting")}
+          </button>
           {!draft && saved && (
             <button disabled={busy} onClick={() => reprocess(saved)}>
               {tr("Reprocess original")}
@@ -423,7 +435,13 @@ export function ClipboardStatement({
         </div>
       )}
       {current &&
-        (view === "original" ? (
+        (view === "math" ? (
+          <MathReview
+            source={source}
+            apply={(markdown) => setDraft({ ...current, markdown })}
+            close={() => setView("preview")}
+          />
+        ) : view === "original" ? (
           <label>
             {tr(
               current.html

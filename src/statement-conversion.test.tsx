@@ -37,7 +37,7 @@ describe("clipboard conversion", () => {
       data: '<div class="title">C. Лампы</div><div>Ограничение по времени: 1 с</div><p>x<sup>2</sup> + a<sub>i</sub> ≤ β<br>$$$n_i$$$</p><ul><li>один</li></ul><table><tr><th>α</th></tr><tr><td>12</td></tr></table><h2>Примеры</h2><div class="input"><div class="title">Ввод</div><pre><div>  1  </div><div><br></div><div>\t2</div></pre></div><div class="output"><pre>&lt;3&gt;<br> </pre></div><div class="input"><pre>   </pre></div><div class="output"><pre>0</pre></div>',
     });
     expect(copy.language).toBe("ru");
-    expect(copy.markdown).toContain("<sup>2</sup>");
+    expect(copy.markdown).toContain("$x^{2}$");
     expect(copy.markdown).toContain("$n_i$");
     expect(samplePairs(copy.markdown)).toEqual([
       { input: "  1  \n\n\t2\n", output: "<3>\n " },
@@ -48,14 +48,7 @@ describe("clipboard conversion", () => {
         <StatementMarkdown source={copy.markdown} />
       </InterfaceLocaleContext.Provider>,
     );
-    for (const element of [
-      "<sup>2</sup>",
-      "<sub>i</sub>",
-      "<ul>",
-      "<table>",
-      "Копировать",
-      "  1  \n\n\t2\n",
-    ])
+    for (const element of ["<ul>", "<table>", "Копировать", "  1  \n\n\t2\n"])
       expect(html).toContain(element);
   });
   it("keeps literal incomplete text and prevents active content or remote resources in imports and edits", () => {

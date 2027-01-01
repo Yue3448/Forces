@@ -1,4 +1,11 @@
 export const russian = {
+  "Review math formatting": "Проверить оформление формул",
+  "Ambiguous expression": "Неоднозначное выражение",
+  "Original expression": "Исходное выражение",
+  "Suggested LaTeX": "Предложенный LaTeX",
+  Accept: "Принять",
+  Reject: "Отклонить",
+  "No more math suggestions.": "Больше нет предложений по формулам.",
   "Original import": "Исходный материал",
   "Original import (sanitized HTML)": "Исходный материал (очищенный HTML)",
   "Original text": "Исходный текст",

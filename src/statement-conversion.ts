@@ -3,6 +3,7 @@ import { toHtml } from "hast-util-to-html";
 import {
   inline,
   recoverFormula,
+  htmlScripts,
   texScript,
   classes as classList,
 } from "./statement-math";
@@ -48,6 +49,7 @@ const serialize = (tree: Root | RootContent) =>
   });
 
 function plainTree(source: string): Root {
+  const arrays = new Set<string>();
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const children: RootContent[] = [];
   let inExamples = false;
@@ -121,7 +123,7 @@ function plainTree(source: string): Root {
     ) {
       flush();
       const depth = examples.test(title) || sections.test(title) ? 2 : 1;
-      children.push({ type: "heading", depth, children: inline(line) });
+      children.push({ type: "heading", depth, children: inline(line, arrays) });
       inExamples = examples.test(title);
     } else if (/^\s*(\$\$|\\\[)\s*$/.test(line)) {
       const closing = line.trim() === "$$" ? "$$" : "\\]";
@@ -138,7 +140,7 @@ function plainTree(source: string): Root {
     } else if (!line.trim()) flush();
     else if (limits.test(line)) {
       flush();
-      children.push({ type: "paragraph", children: inline(line) });
+      children.push({ type: "paragraph", children: inline(line, arrays) });
     } else if (/^(?:[-•*]|\d{1,6}\.) \S/.test(line)) {
       const prefix = line.slice(0, line.indexOf(" ") + 1);
       const number = Number.parseInt(prefix, 10);
@@ -161,12 +163,15 @@ function plainTree(source: string): Root {
       list.children.push({
         type: "listItem",
         children: [
-          { type: "paragraph", children: inline(line.slice(prefix.length)) },
+          {
+            type: "paragraph",
+            children: inline(line.slice(prefix.length), arrays),
+          },
         ],
       });
     } else {
       if (paragraph.length) paragraph.push({ type: "break" });
-      paragraph.push(...inline(line));
+      paragraph.push(...inline(line, arrays));
     }
   }
   flush();
@@ -237,6 +242,7 @@ function mathSource(n: Element): string {
 }
 
 function htmlTree(tree: HtmlRoot) {
+  const arrays = new Set<string>();
   let partial = false;
   let cells = 0,
     nodes = 0;
@@ -261,6 +267,24 @@ function htmlTree(tree: HtmlRoot) {
       sample = String(n.properties.dataSample);
     if ((active.has(tag) && !texScript(n)) || n.properties.hidden) return [];
     if (classes.includes("MathJax_Preview")) return [];
+    if (
+      sample &&
+      tag !== "pre" &&
+      (classes.includes("input") || classes.includes("output")) &&
+      !n.children.some((c) => c.type === "element" && c.tagName === "pre")
+    ) {
+      const body = n.children.filter(
+        (c) => c.type !== "element" || !classList(c).includes("title"),
+      );
+      return [
+        {
+          type: "element",
+          tagName: "pre",
+          properties: { sample },
+          children: [{ type: "text", value: preText(body) }],
+        },
+      ];
+    }
     if (tag === "code")
       return [
         {
@@ -273,7 +297,7 @@ function htmlTree(tree: HtmlRoot) {
       tag === "math" ||
       tag === "mjx-container" ||
       classes.some((c) =>
-        /^(katex|katex-display|MathJax|MathJax_Display|MathJax_SVG|mjx-chtml)$/.test(
+        /^(katex|katex-display|MathJax|MathJax_Display|MathJax_SVG|MathJax_CHTML|MathJax_SVG_Display|mjx-chtml)$/.test(
           String(c),
         ),
       ) ||
@@ -321,6 +345,18 @@ function htmlTree(tree: HtmlRoot) {
     if (classes.includes("title")) tag = sample ? "h3" : "h1";
     if (classes.includes("section-title")) tag = "h2";
     const children = cleanChildren(n.children, depth + 1, sample);
+    if (tag === "span") {
+      const style = String(n.properties.style ?? "");
+      const align = style.match(
+        /(?:^|;)\s*vertical-align:\s*(sub|super)\s*(?:!important)?\s*(?:;|$)/i,
+      );
+      if (align) tag = align[1].toLowerCase() === "sub" ? "sub" : "sup";
+      else {
+        if (/(?:^|;)\s*(?:top|bottom|transform|vertical-align):/i.test(style))
+          partial = true;
+        return children;
+      }
+    }
     if (!supported.has(tag)) return children;
     return [
       {
@@ -386,6 +422,9 @@ function htmlTree(tree: HtmlRoot) {
   }
   const html = toHtml(cleaned.map(recoveryNode));
   const original = toText(tree);
+  const body = { children: cleaned };
+  htmlScripts(body);
+  tree.children = body.children;
   const md = toMdast(tree, {
     document: true,
     newlines: true,
@@ -418,7 +457,7 @@ function htmlTree(tree: HtmlRoot) {
           n.value.match(/^\s*\$\$(?!\$)([^$]+?)\$\$\s*$/);
         return display
           ? { type: "math", value: display[1].trim() }
-          : inline(n.value);
+          : inline(n.value, arrays);
       },
     },
   }) as Root;

@@ -64,3 +64,25 @@ Checked the active Wayland selection with `wl-paste --list-types` only. It offer
 The earlier [conversion path](../../src/statement-conversion.ts) required explicit delimiters for text, kept unannotated MathML as code and could include both MathJax presentation and source. Adjacent inline dollar delimiters could merge. A display delimiter serialized in the middle of prose could absorb following paragraphs. Synthetic fixtures reproduce these boundaries. The importer now separates formulas before Markdown parsing. For HTML it retains simple sub and sup pairs, prefers TeX annotations and scripts, and translates a limited subset of MathML, including scripts, roots and fractions. Unsupported markup needs review. Reprocessing uses the sanitized representation, so discarded attributes, original presentation trees replaced by TeX and unavailable diagrams cannot be recovered. Previously saved versions have only extracted text and their existing Markdown.
 
 The [viewer](../../src/statement-markdown.tsx) already uses react-markdown, remark-math and remark-gfm. The shared [Formula component](../../src/reader.tsx) applies KaTeX after React mounts with local fonts, trust disabled and per-expression limits. Adding rehype-katex would duplicate this stage and require another path for fallback and limits. Conversion recognizes a small set of explicit mathematical patterns in prose. Bare identifiers, program fragments and math can look identical. Check the preview and mark literal code with backticks.
+
+## Contextual clipboard math · 2027-01-01
+
+**Browser evidence.** Tested a synthetic local HTML page on Arch in isolated Xvfb profiles. Selected all and copied in Firefox 162.0.2 and Chromium 159.0.8154.112. Read the text and HTML targets through GTK. The fixture used `a<sub>i</sub>≤10<sup>9</sup>`, a MathJax-style span with an aria label, hidden visual text, presentation MathML, a TeX annotation and sibling math/tex script, then spans with vertical-align sub and relative top positioning.
+
+| Observation | Firefox | Chromium |
+| --- | --- | --- |
+| Plain bound | ai≤109 | ai≤109 |
+| Visual and assistive text | Repeated together | Repeated across lines |
+| HTML sub, sup, msub, aria-label and aria-hidden | Retained | Retained |
+| HTML TeX annotation and source script | Absent | Absent |
+| Inline positioning | Retained | Retained, with extra styled spans around text |
+
+These results describe the synthetic selection only. No live Codeforces clipboard payload was available. Browser versions, selection boundaries, renderer settings and page copy handlers can change the result. No website flow or network integration was added.
+
+**Loss points.** The GTK reader already prefers HTML. Once only plain digits arrive, the renderer cannot recover their baseline. Previously the sanitizer also removed vertical alignment, separated text runs at browser wrappers and routed explicit HTML scripts through a limited Markdown HTML handler. The reader runs KaTeX after mounting, so server-rendered placeholder counts alone could miss failures.
+
+**Conversion.** Prefer source TeX, then supported presentation MathML, then TeX-like accessibility labels inside recognized formula containers. Consume each rendering once. Map explicit vertical-align sub and super to semantic elements and join script runs before Markdown conversion. Unsupported offsets raise the incomplete-formatting warning. No styles or executable content are retained. The recovery copy remains sanitized HTML or the original plain input.
+
+The bounded prose scanner remembers array declarations and repeated sequence bases within a single conversion. A declared index can become a subscript. A flattened power candidate in a comparison or an uncertain index boundary stays literal. Review reparses the current Markdown, skips existing math and code, and replaces one selected source range per acceptance. Rejection lasts for that review session. Saving uses the existing draft workflow. No stored copy is reprocessed automatically.
+
+**Limits.** Plain identifiers, unmarked source and unlabelled samples can be indistinguishable from prose. Mark code with fences and check the preview. Neither missing structure nor arbitrary CSS coordinates establish a numerical bound. Review is selective and manual Markdown editing remains available. The mounted React regression suite checks the KaTeX MathML output and viewer actions in jsdom with mocked desktop commands. Offline Rust tests cover persistence separately.

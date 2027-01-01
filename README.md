@@ -38,6 +38,8 @@ For finished public practice problems only, use material you have permission to 
 3. Check the preview and statement language. Use **Edit Markdown** to correct text or formulas, then **Save**. **Re-import** previews a replacement. **Cancel** keeps the saved version. Use **Copy Markdown** to export text or **Delete statement** to remove the selected language version after confirmation.
 4. For recognized pairs, choose **Review sample tests**, correct either field and choose **Use in local test**. The selector opens with the first reviewed pair. These corrections apply to the current workspace session. To keep them with the statement, edit its Markdown. **Personal test** returns to your own inputs.
 
+**Review math formatting** is optional in the preview and saved reader. Compare the original expression with the rendered suggestion, edit the LaTeX if needed, then choose **Accept** or **Reject**. Save to keep accepted changes. For example, plain `109` in a bound remains unchanged unless you confirm a power. **Original import** shows the recovery copy. See [browser checks and limits](docs/research/PROBLEM_RETRIEVAL.md#contextual-clipboard-math--2027-01-01).
+
 Clipboard statements are kept in the app’s private SQLite file for the selected profile, problem and language. Open the same problem to read them offline. The interface language can be switched independently. Missing diagrams, ambiguous labels and formulas that lost their original notation need manual review. See the [format and compatibility notes](docs/research/PROBLEM_RETRIEVAL.md#manual-clipboard-import--2026-12-31).
 
 Other local import options are under **Files and Competitive Companion**.

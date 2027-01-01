@@ -1,68 +1,21 @@
+import { prose, isProse, notation } from "./math-context";
 import type { Element } from "hast";
 import type { PhrasingContent } from "mdast";
 
-const scripts = ["⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁱⁿ", "₀₁₂₃₄₅₆₇₈₉₊₋₍₎ᵢₙ"];
-function notation(value: string) {
-  return value
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁱⁿ]+|[₀₁₂₃₄₅₆₇₈₉₊₋₍₎ᵢₙ]+/g, (group) => {
-      const sup = scripts[0].includes(group[0]);
-      return (
-        (sup ? "^" : "_") +
-        "{" +
-        Array.from(
-          group,
-          (c) => "0123456789+-()in"[scripts[sup ? 0 : 1].indexOf(c)],
-        ).join("") +
-        "}"
-      );
-    })
-    .replace(/<=|≤/g, "\\le ")
-    .replace(/>=|≥/g, "\\ge ")
-    .replace(/−/g, "-")
-    .replace(/ +/g, " ");
-}
-
-const atom = String.raw`(?:[a-zA-Z]|\d+)(?:[_^](?:\{[a-zA-Z0-9+\-]+\}|\d+|[ijkmn])|[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁱⁿ₀₁₂₃₄₅₆₇₈₉₊₋₍₎ᵢₙ])*`;
-const expression = new RegExp(
-  String.raw`(?<![\p{L}\p{N}_.\\])(?:O\(${atom}\)|${atom}(?:[ \t]*(?:<=|>=|≤|≥|<|>)[ \t]*${atom})*)(?![\p{L}\p{N}_^]|\.\w)`,
-  "gu",
-);
-
-function prose(value: string, infer: boolean): PhrasingContent[] {
-  if (!infer) return [{ type: "text", value }];
-  const result: PhrasingContent[] = [];
-  let start = 0;
-  for (const m of value.matchAll(expression)) {
-    if (!/[_^⁰¹²³⁴⁵⁶⁷⁸⁹ⁱⁿ₀₁₂₃₄₅₆₇₈₉ᵢₙ≤≥]|[<>]=|^O\(/.test(m[0])) continue;
-    result.push(
-      { type: "text", value: value.slice(start, m.index) },
-      { type: "inlineMath", value: notation(m[0]) },
-    );
-    start = m.index + m[0].length;
-  }
-  result.push({ type: "text", value: value.slice(start) });
-  return result;
-}
-
-export function inline(value: string): PhrasingContent[] {
-  // Avoid guessing inside programming syntax, including assignments and comments.
-  const infer =
-    value.length <= 8192 &&
-    !/(?:;\s*$|\/\/|=>|==|!=|(?<![<>])=|\+\+|--|^\s*(?:#|def |return |print\(|if\b|while\b|for\b|import |class |const |let |var )|\w\[|\b\w+\([^()]*[_^][^()]*\)(?!\w))/m.test(
-      value.replace(/\bO\([^()]*\)/g, ""),
-    );
+export function inline(value: string, arrays: Set<string>): PhrasingContent[] {
+  const infer = isProse(value);
   const result: PhrasingContent[] = [];
   if (value.length > 16384) return [{ type: "text", value }];
   const pattern =
     /(`+)([^`]*?)\1|(?<![\\$])(\${1,3})(?![\s$])(.+?)(?<![\\\s$])\3(?!\$)|\\\((.+?)\\\)|\\\[(.+?)\\\]/g;
   let start = 0;
   for (const m of value.matchAll(pattern)) {
-    result.push(...prose(value.slice(start, m.index), infer));
+    result.push(...prose(value.slice(start, m.index), infer, arrays));
     if (m[1]) result.push({ type: "inlineCode", value: m[2] });
     else result.push({ type: "inlineMath", value: m[4] ?? m[5] ?? m[6] });
     start = m.index + m[0].length;
   }
-  return result.concat(prose(value.slice(start), infer));
+  return result.concat(prose(value.slice(start), infer, arrays));
 }
 
 export function classes(n: Element) {
@@ -164,4 +117,91 @@ export function recoverFormula(n: Element) {
       ) ||
       String(n.properties.type).includes("display"),
   };
+}
+
+// Process the sanitized tree only after saving its literal HTML for recovery.
+export function htmlScripts(parent: Pick<Element, "children">) {
+  const out: Element["children"] = [];
+  for (const node of parent.children) {
+    if (
+      node.type === "element" &&
+      !["pre", "code", "inline-tex", "block-tex"].includes(node.tagName)
+    )
+      htmlScripts(node);
+    const last = out.at(-1);
+    if (last?.type === "text" && node.type === "text") {
+      last.value += node.value;
+      continue;
+    }
+    if (
+      node.type === "element" &&
+      ["sub", "sup"].includes(node.tagName) &&
+      last?.type === "text"
+    ) {
+      const base = last.value.match(/(?<![\p{L}\p{N}_\\])([a-zA-Z]|\d+)$/u);
+      const parts = node.children.map((child) => {
+        if (child.type === "text" && /^[a-zA-Z0-9+() −-]+$/.test(child.value))
+          return notation(child.value);
+        if (child.type === "element" && child.tagName === "inline-tex")
+          return text(child);
+      });
+      if (base && parts.length && parts.every(Boolean)) {
+        last.value = last.value.slice(0, base.index);
+        if (!last.value) out.pop();
+        out.push({
+          type: "element",
+          tagName: "inline-tex",
+          properties: {},
+          children: [
+            {
+              type: "text",
+              value:
+                base[1] +
+                (node.tagName === "sub" ? "_" : "^") +
+                "{" +
+                parts.join("") +
+                "}",
+            },
+          ],
+        });
+        continue;
+      }
+    }
+    out.push(node);
+  }
+  // Join only explicit script runs with a complete separator. Keep the
+  // surrounding prose and parentheses outside the math delimiters.
+  const joined: Element["children"] = [];
+  for (const node of out) {
+    if (
+      node.type === "element" &&
+      node.tagName === "inline-tex" &&
+      /^([a-zA-Z]|\d+)[_^]\{/.test(text(node))
+    ) {
+      const gap = joined.at(-1),
+        previous = joined.at(-2);
+      let value = text(node);
+      if (gap?.type === "text") {
+        if (
+          previous?.type === "element" &&
+          previous.tagName === "inline-tex" &&
+          /^\s*(?:,(?:\s*(?:…|\.{3})\s*,)?|[≤≥×·⋅])\s*$/.test(gap.value)
+        ) {
+          value =
+            text(previous) + notation(gap.value.replace("...", "…")) + value;
+          joined.splice(-2);
+        } else {
+          const prefix = gap.value.match(/(?<![\p{L}\p{N}_.])\d+\s*[≤≥]\s*$/u);
+          if (prefix) {
+            value = notation(prefix[0]) + value;
+            gap.value = gap.value.slice(0, prefix.index);
+            if (!gap.value) joined.pop();
+          }
+        }
+      }
+      node.children = [{ type: "text", value }];
+    }
+    joined.push(node);
+  }
+  parent.children = joined;
 }

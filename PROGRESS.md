@@ -1,5 +1,11 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Contextual math review · 2027-01-01
+
+[Browser findings and limits](docs/research/PROBLEM_RETRIEVAL.md#contextual-clipboard-math--2027-01-01) cover synthetic Firefox and Chromium copies. Added semantic script extraction before Markdown, per-import sequence and array context, and optional English and Russian review of ambiguous expressions. Existing Markdown and recovery copies stay in place until the user saves changes. No website integration changes or live statement checks.
+
+**Checks.** Passed 40 Vitest tests including mounted KaTeX and review controls, 22 offline Rust tests, ESLint, Prettier and the optimized Tauri build with `--no-bundle` including TypeScript and Vite. Skipped the opt-in live API test.
+
 ## Phase 5 · Clipboard math and recovery · 2027-01-01
 
 Improved [formula extraction and Markdown boundaries](docs/research/PROBLEM_RETRIEVAL.md#clipboard-math-follow-up--2027-01-01). Added conservative prose normalization and localized source, original and reprocessing controls with confirmation before replacement. SQLite migration 004 adds sanitized HTML for new imports. Plain input keeps its original text. Existing copies have no historical HTML to recover. Unmarked code and ambiguous scripts need review. No website integration changes.

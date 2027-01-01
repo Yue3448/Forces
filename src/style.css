@@ -1501,3 +1501,13 @@ summary:focus-visible,
     gap: 6px;
   }
 }
+
+.math-review fieldset {
+  margin: 0 0 0.75rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.math-review .reading {
+  padding: 0.75rem 0;
+  overflow-x: auto;
+}
