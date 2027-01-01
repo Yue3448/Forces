@@ -1,0 +1,71 @@
+name: Linux packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: arch
+            image: archlinux:base-devel
+          - distro: debian
+            image: rust:slim-trixie
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 60
+    steps:
+      - name: Install Arch build dependencies
+        if: matrix.distro == 'arch'
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git rust python webkit2gtk-4.1 gtk3 openssl librsvg xdotool desktop-file-utils
+          useradd -m builder
+      - name: Install Debian 13 build dependencies
+        if: matrix.distro == 'debian'
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential git curl xz-utils python3 pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev librsvg2-dev libxdo-dev desktop-file-utils
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify package
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          CARGO_BUILD_JOBS: 3
+        run: bash packaging/linux/release.sh ${{ matrix.distro }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.distro }}
+          path: packages/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: linux-*
+          merge-multiple: true
+      - name: Attach both packages and checksums to the triggering release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          sha256sum forces-x86_64.pkg.tar.zst forces-amd64.deb > SHA256SUMS-linux
+          gh release upload "$RELEASE_TAG" forces-x86_64.pkg.tar.zst forces-amd64.deb SHA256SUMS-linux --repo "$GITHUB_REPOSITORY" --clobber

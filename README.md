@@ -6,16 +6,16 @@ Yue3448 created the concept, directed the product and tested it. OpenAI Codex im
 
 ## Download Forces
 
-For **v0.2.0**, choose your Linux distribution and run the command in the download directory. Both packages include the desktop launcher and work without Node or a development server.
+For the [latest stable release](https://github.com/Yue3448/Forces/releases/latest), choose your Linux distribution and run the command in the download directory. Both packages include the desktop launcher and work without Node or a development server.
 
 | System | Download | Install |
 | --- | --- | --- |
-| Arch Linux x86_64 (OpenSSL 4) | [Arch package](https://github.com/Yue3448/Forces/releases/download/v0.2.0/forces-0.2.0-2-x86_64.pkg.tar.zst) | `sudo pacman -U ./forces-0.2.0-2-x86_64.pkg.tar.zst` |
-| Debian 13 amd64 | [Debian package](https://github.com/Yue3448/Forces/releases/download/v0.2.0/forces_0.2.0-1_amd64.deb) | `sudo apt install ./forces_0.2.0-1_amd64.deb` |
+| Arch Linux x86_64 (OpenSSL 4) | [Arch package](https://github.com/Yue3448/Forces/releases/latest/download/forces-x86_64.pkg.tar.zst) | `sudo pacman -U ./forces-x86_64.pkg.tar.zst` |
+| Debian 13 amd64 | [Debian package](https://github.com/Yue3448/Forces/releases/latest/download/forces-amd64.deb) | `sudo apt install ./forces-amd64.deb` |
 
-To check your download, save [SHA256SUMS](https://github.com/Yue3448/Forces/releases/download/v0.2.0/SHA256SUMS) beside the package and run `sha256sum --ignore-missing -c SHA256SUMS`. Check for `OK` next to the package you downloaded.
+To check your download, save [SHA256SUMS-linux](https://github.com/Yue3448/Forces/releases/latest/download/SHA256SUMS-linux) beside the package and run `sha256sum --ignore-missing -c SHA256SUMS-linux`. Check for `OK` next to the package you downloaded.
 
-Close Forces before upgrading. If you previously used the [user-local installer](#install-in-the-linux-application-menu), uninstall that copy first to avoid launching the older version. See [release notes](https://github.com/Yue3448/Forces/releases/tag/v0.2.0) for test coverage.
+Close Forces before upgrading. If you previously used the [user-local installer](#install-in-the-linux-application-menu), uninstall that copy first to avoid launching the older version. See [release notes](https://github.com/Yue3448/Forces/releases/latest) for test coverage.
 
 ## Using Forces
 

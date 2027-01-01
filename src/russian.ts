@@ -96,7 +96,7 @@ export const russian = {
   "Focus a shortcut and press Ctrl or Alt with a letter or digit. Shift is optional.":
     "Выберите сочетание и нажмите Ctrl или Alt вместе с буквой или цифрой. Можно добавить Shift.",
   "Reset to defaults": "Восстановить по умолчанию",
-  "0.2.0 · Linux desktop": "0.2.0 · Для Linux",
+  "Linux desktop": "Для Linux",
   "Unofficial Codeforces client · Personal, non-commercial project":
     "Неофициальный клиент Codeforces · Личный некоммерческий проект",
   "Developed entirely with OpenAI Codex under human direction. Forces is independent of Codeforces and OpenAI. Neither organization endorses this project.":

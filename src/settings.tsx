@@ -1,3 +1,4 @@
+import { version } from "../package.json";
 import { useInterfaceText } from "./i18n";
 import { LanguageSelector } from "./language-selector";
 import { Brand } from "./brand";
@@ -435,7 +436,10 @@ export function Settings({
               <Brand />
               <div>
                 <h2>{tr("A better space to think.")}</h2>
-                <small>{tr("0.2.0 · Linux desktop")}</small>
+                <small>
+                  {import.meta.env.VITE_FORCES_VERSION || version} ·{" "}
+                  {tr("Linux desktop")}
+                </small>
                 <br />
                 {tr(
                   "Unofficial Codeforces client · Personal, non-commercial project",

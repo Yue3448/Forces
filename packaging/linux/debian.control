@@ -1,0 +1,11 @@
+Package: forces
+Architecture: amd64
+Maintainer: Forces <Yue3448@users.noreply.github.com>
+Priority: optional
+Section: devel
+Homepage: https://github.com/Yue3448/Forces
+Depends: libc6 (>= 2.39), libgcc-s1, libssl3t64, libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0, libgtk-3-0t64, libglib2.0-0t64, libdbus-1-3, libgdk-pixbuf-2.0-0, libcairo2, libsoup-3.0-0, hicolor-icon-theme, ca-certificates
+Suggests: python3, bubblewrap, xdg-utils
+Description: Unofficial Codeforces desktop client for personal practice
+ Browse public profiles and submission history, read local statements
+ and edit solutions. Codeforces remains the sole official judge.
