@@ -292,7 +292,7 @@ export function Settings({
               "Tab size",
               "tabs",
               [2, 4, 8],
-              "Tab accepts an active completion or indents the line. Shift+Tab outdents.",
+              "Tab accepts an active completion or indents the line. Shift+Tab outdents. Press Escape then Tab to leave the editor.",
             )}
             {toggle("Insert spaces", "insertSpaces")}
             {toggle("Code folding", "codeFolding")}

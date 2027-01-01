@@ -542,8 +542,8 @@ export const russian = {
   "Automatic indentation": "Автоотступы",
   "Insert spaces": "Вставлять пробелы",
   "Code folding": "Сворачивание кода",
-  "Tab accepts an active completion or indents the line. Shift+Tab outdents.":
-    "Tab принимает выбранную подсказку или добавляет отступ. Shift+Tab уменьшает отступ.",
+  "Tab accepts an active completion or indents the line. Shift+Tab outdents. Press Escape then Tab to leave the editor.":
+    "Tab принимает выбранную подсказку или добавляет отступ. Shift+Tab уменьшает отступ. Escape, затем Tab — выход из редактора.",
   "Ctrl+F Find · Ctrl+H Replace · Ctrl+]/[ Indent · Ctrl+/ Comment · Alt+↑/↓ Move line · Ctrl+Shift+D Duplicate · Ctrl+Alt+↑/↓ Multi-cursor · Ctrl+Space Complete":
     "Ctrl+F Поиск · Ctrl+H Замена · Ctrl+]/[ Отступ · Ctrl+/ Комментарий · Alt+↑/↓ Перенос строки · Ctrl+Shift+D Дублировать · Ctrl+Alt+↑/↓ Мультикурсор · Ctrl+Space Подсказки",
   Intelligence: "Подсказки и сниппеты",

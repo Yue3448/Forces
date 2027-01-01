@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Compartment, EditorSelection, EditorState } from "@codemirror/state";
@@ -40,6 +42,7 @@ import {
 } from "./editor-extensions";
 import { findMatches } from "./editor-search";
 import { SnippetManager } from "./editor-snippets";
+import Editor from "./editor";
 import { defaults } from "./integrations";
 
 function makeState(
@@ -351,8 +354,16 @@ function key(
   k: string,
   init: KeyboardEventInit = {},
 ): KeyboardEvent {
+  const keyCodes: Record<string, number> = {
+    Tab: 9,
+    Enter: 13,
+    Escape: 27,
+    " ": 32,
+  };
   const event = new KeyboardEvent("keydown", {
     key: k,
+    code: k === " " ? "Space" : k,
+    keyCode: keyCodes[k] ?? 0,
     bubbles: true,
     cancelable: true,
     ...init,
@@ -566,12 +577,236 @@ describe("non-intrusive autocompletion behavior", () => {
     try {
       view.dispatch({ selection: EditorSelection.cursor(5) });
       expect(completionStatus(view.state)).toBeNull();
-      key(view, "Tab");
+      const tabEv = key(view, "Tab");
+      expect(tabEv.defaultPrevented).toBe(true);
       expect(view.state.doc.toString()).toBe("    x = 1");
-      key(view, "Tab", { shiftKey: true });
+      const shiftTabEv = key(view, "Tab", { shiftKey: true });
+      expect(shiftTabEv.defaultPrevented).toBe(true);
       expect(view.state.doc.toString()).toBe("x = 1");
     } finally {
       destroy();
+    }
+  });
+
+  it("indents and outdents empty lines, multiline selections, nested blocks and respects tab prefs", () => {
+    // Empty line
+    const empty = createTestView("");
+    try {
+      const ev = key(empty.view, "Tab");
+      expect(ev.defaultPrevented).toBe(true);
+      expect(empty.view.state.doc.toString()).toBe("    ");
+      expect(empty.view.state.selection.main.head).toBe(4);
+      key(empty.view, "Tab", { shiftKey: true });
+      expect(empty.view.state.doc.toString()).toBe("");
+    } finally {
+      empty.destroy();
+    }
+
+    // Multiline selection
+    const multi = createTestView("a = 1\nb = 2\nc = 3");
+    try {
+      multi.view.dispatch({
+        selection: EditorSelection.range(0, multi.view.state.doc.length),
+      });
+      expect(key(multi.view, "Tab").defaultPrevented).toBe(true);
+      expect(multi.view.state.doc.toString()).toBe(
+        "    a = 1\n    b = 2\n    c = 3",
+      );
+      expect(key(multi.view, "Tab", { shiftKey: true }).defaultPrevented).toBe(
+        true,
+      );
+      expect(multi.view.state.doc.toString()).toBe("a = 1\nb = 2\nc = 3");
+    } finally {
+      multi.destroy();
+    }
+
+    // Nested Python block + Enter auto-indent + Tab/Shift+Tab
+    const nested = createTestView("def solve():\n    if True:\n        x = 1");
+    try {
+      nested.view.dispatch({
+        selection: EditorSelection.cursor(nested.view.state.doc.length),
+      });
+      key(nested.view, "Enter");
+      expect(nested.view.state.doc.toString()).toBe(
+        "def solve():\n    if True:\n        x = 1\n        ",
+      );
+      key(nested.view, "Tab");
+      expect(nested.view.state.doc.toString()).toBe(
+        "def solve():\n    if True:\n        x = 1\n            ",
+      );
+      key(nested.view, "Tab", { shiftKey: true });
+      expect(nested.view.state.doc.toString()).toBe(
+        "def solve():\n    if True:\n        x = 1\n        ",
+      );
+    } finally {
+      nested.destroy();
+    }
+
+    // Configurable spaces (2) and literal tabs
+    const twoSpaces = createTestView("x = 1", "Python", {
+      insertSpaces: true,
+      tabs: 2,
+    });
+    try {
+      key(twoSpaces.view, "Tab");
+      expect(twoSpaces.view.state.doc.toString()).toBe("  x = 1");
+    } finally {
+      twoSpaces.destroy();
+    }
+
+    const literalTabs = createTestView("x = 1", "Python", {
+      insertSpaces: false,
+      tabs: 4,
+    });
+    try {
+      key(literalTabs.view, "Tab");
+      expect(literalTabs.view.state.doc.toString()).toBe("\tx = 1");
+      key(literalTabs.view, "Tab", { shiftKey: true });
+      expect(literalTabs.view.state.doc.toString()).toBe("x = 1");
+    } finally {
+      literalTabs.destroy();
+    }
+  });
+
+  it("supports Escape-then-Tab to leave editor without arming it when dismissing popup", async () => {
+    vi.useFakeTimers();
+    const { view, destroy } = createTestView("pri");
+    try {
+      // Dismissing an active popup with Escape must NOT arm tabFocusMode.
+      view.dispatch({ selection: EditorSelection.cursor(3) });
+      startCompletion(view);
+      await vi.advanceTimersByTimeAsync(150);
+      expect(completionStatus(view.state)).toBe("active");
+      key(view, "Escape");
+      expect(completionStatus(view.state)).toBeNull();
+      const indentAfterClose = key(view, "Tab");
+      expect(indentAfterClose.defaultPrevented).toBe(true);
+      expect(view.state.doc.toString()).toBe("    pri");
+
+      // Pressing Escape with no popup/search/selection arms tabFocusMode for 2s.
+      key(view, "Escape");
+      const focusTab = key(view, "Tab");
+      expect(focusTab.defaultPrevented).toBe(false);
+      expect(view.state.doc.toString()).toBe("    pri");
+
+      // After the 2s window expires, Tab indents again.
+      await vi.advanceTimersByTimeAsync(2100);
+      const indentAgain = key(view, "Tab");
+      expect(indentAgain.defaultPrevented).toBe(true);
+      expect(view.state.doc.toString()).toBe("        pri");
+    } finally {
+      destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it("wires indentWithTab and Escape-then-Tab inside the mounted Editor component", () => {
+    ensureRangeRects();
+    const prevAct = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
+      .IS_REACT_ACT_ENVIRONMENT;
+    (
+      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+
+    const container = document.createElement("div");
+    const outsideBtn = document.createElement("button");
+    outsideBtn.textContent = "Outside";
+    document.body.append(container, outsideBtn);
+
+    const root = createRoot(container);
+    const selectAll = { current: () => {} };
+    let latestDoc = "a = 1\nb = 2";
+
+    try {
+      act(() => {
+        root.render(
+          <Editor
+            selectAll={selectAll}
+            info={{ file: "test.py", language: "Python" }}
+            prefs={defaults}
+            value={latestDoc}
+            change={(text) => {
+              latestDoc = text;
+            }}
+          />,
+        );
+      });
+
+      const content = container.querySelector<HTMLElement>(".cm-content")!;
+      expect(content).toBeTruthy();
+      content.focus();
+
+      // Tab inserts 4 spaces inside the real Editor component.
+      const tabEv = new KeyboardEvent("keydown", {
+        key: "Tab",
+        code: "Tab",
+        keyCode: 9,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        content.dispatchEvent(tabEv);
+      });
+      expect(tabEv.defaultPrevented).toBe(true);
+      expect(latestDoc).toBe("    a = 1\nb = 2");
+
+      // Shift+Tab removes 4 spaces.
+      const shiftTabEv = new KeyboardEvent("keydown", {
+        key: "Tab",
+        code: "Tab",
+        keyCode: 9,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        content.dispatchEvent(shiftTabEv);
+      });
+      expect(shiftTabEv.defaultPrevented).toBe(true);
+      expect(latestDoc).toBe("a = 1\nb = 2");
+
+      // Escape then Tab allows leaving the editor.
+      act(() => {
+        content.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            code: "Escape",
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      const leaveEv = new KeyboardEvent("keydown", {
+        key: "Tab",
+        code: "Tab",
+        keyCode: 9,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        content.dispatchEvent(leaveEv);
+      });
+      expect(leaveEv.defaultPrevented).toBe(false);
+
+      // Outside the editor, Tab is untouched.
+      outsideBtn.focus();
+      const outsideTab = new KeyboardEvent("keydown", {
+        key: "Tab",
+        code: "Tab",
+        keyCode: 9,
+        bubbles: true,
+        cancelable: true,
+      });
+      outsideBtn.dispatchEvent(outsideTab);
+      expect(outsideTab.defaultPrevented).toBe(false);
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+      outsideBtn.remove();
+      (
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = prevAct;
     }
   });
 
