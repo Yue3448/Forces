@@ -1,6 +1,6 @@
 # Build the production executable in this checkout first.
 pkgname=forces
-pkgver=0.2.1
+pkgver=0.2.2
 pkgrel=1
 pkgdesc='A minimalist Codeforces desktop client'
 arch=(x86_64)
