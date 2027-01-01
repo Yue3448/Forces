@@ -1,5 +1,9 @@
 # Project status · 2027-01-01
 
+## Shared agent context · 2027-01-01
+
+Moved [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md) into docs. Added [shared handoff rules](AGENTS.md), the [Antigravity entry point](GEMINI.md), a [decision log](docs/DECISIONS.md) and task records for the [editor](docs/tasks/001-editor.md) and [local runner](docs/tasks/002-test-runner.md). The records include the focused checks and remaining desktop and sandbox verification. Application behavior is unchanged.
+
 ## Phase 5 · Forces 0.2.2 release packages · 2027-01-01
 
 Published [Forces 0.2.2](https://github.com/Yue3448/Forces/releases/tag/v0.2.2) (tag `v0.2.2`, commit `bd4f9cc`) as Latest with `forces-x86_64.pkg.tar.zst`, `forces-amd64.deb` and `SHA256SUMS-linux` built by [GitHub Actions run 53153765403](https://github.com/Yue3448/Forces/actions/runs/53153765403) (Arch 6m0s, Debian 13 5m7s, publish 16s). Bumped version to `0.2.2` across `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `packaging/linux/PKGBUILD`, `docs/LINUX_DESKTOP.md` and `src-tauri/waka.py`.
@@ -143,7 +147,7 @@ Applied the [updated visual system](DESIGN.md) across the existing desktop scree
 
 ## Phase 5 · Incremental startup sync
 
-Implemented [cache-first startup](ARCHITECTURE.md) for the active public handle. Enabled by default with a General preference. The shared scheduler checks recent submissions in pages of 20. Manual account refresh still scans all pages for older rejudges and previously hidden submissions. No polling, account login or solution submission.
+Implemented [cache-first startup](docs/ARCHITECTURE.md) for the active public handle. Enabled by default with a General preference. The shared scheduler checks recent submissions in pages of 20. Manual account refresh still scans all pages for older rejudges and previously hidden submissions. No polling, account login or solution submission.
 
 **Native verification.** Restarted the optimized release on Niri/Wayland with existing preferences and storage. Without manual refresh, Settings reported 20 checked and zero new. Inspected both Submissions pages. Only the newest 20 observation times changed. The other 49, the full scan time and 39 distinct solves remained unchanged. No new public submission was available during this check. Synthetic tests covered new IDs across several pages, verdict changes, duplicates, guest startup, cooldown and per-profile isolation. Passed 13 offline Rust and 12 Vitest tests, Clippy, rustfmt, ESLint, Prettier, TypeScript, Vite and Tauri --no-bundle. Used the live app instead of the separate opt-in public Rust test.
 
@@ -151,7 +155,7 @@ Rechecked the [introduction](https://codeforces.com/apiHelp), [methods](https://
 
 ## Phase 5 · Full public submission history
 
-Replaced the 50-row API and snapshot limits with [checked pagination and transactional history sync](ARCHITECTURE.md). Added SQLite v2 coverage tracking, full-history statistics, a coverage line and navigation through all cached submissions. Rechecked the [API introduction](https://codeforces.com/apiHelp), [methods](https://codeforces.com/apiHelp/methods), [objects](https://codeforces.com/apiHelp/objects), [crawler rules](https://codeforces.com/robots.txt) and [terms](https://codeforces.com/terms) on 2026-12-30. [General](https://codeforces.com/blog/entry/4088) and [AI](https://codeforces.com/blog/entry/133941) round pages remained inaccessible. Public reads only.
+Replaced the 50-row API and snapshot limits with [checked pagination and transactional history sync](docs/ARCHITECTURE.md). Added SQLite v2 coverage tracking, full-history statistics, a coverage line and navigation through all cached submissions. Rechecked the [API introduction](https://codeforces.com/apiHelp), [methods](https://codeforces.com/apiHelp/methods), [objects](https://codeforces.com/apiHelp/objects), [crawler rules](https://codeforces.com/robots.txt) and [terms](https://codeforces.com/terms) on 2026-12-30. [General](https://codeforces.com/blog/entry/4088) and [AI](https://codeforces.com/blog/entry/133941) round pages remained inaccessible. Public reads only.
 
 **Verification.** The native Niri/Wayland release migrated the existing partial cache. Two manual refreshes returned Sync OK with identical counts. Checked Analytics, the second Submissions page and the oldest submission. A separate public user.status read with a different count confirmed the total, unique IDs, oldest ID, accepted attempts and distinct solves. The active profile fit one API page. Synthetic tests exercised multiple pages, exact boundaries, interrupted reads, moving history, migration, deduplication and older solves. Passed 11 offline Rust and 11 Vitest tests, rustfmt, Clippy, ESLint, Prettier, TypeScript, Vite and the optimized Tauri --no-bundle build. The separate opt-in Rust network test was skipped in favor of desktop verification.
 
@@ -193,13 +197,13 @@ The first blocked step is reading a complete problem inside Forces. The [API int
 
 The [terms](https://codeforces.com/terms) and [crawler directives](https://codeforces.com/robots.txt) did not establish permission for extraction or embedded submission. Crawler exclusions include login and submission routes. The reader could not open the [general round rules](https://codeforces.com/blog/entry/4088) or [AI rules](https://codeforces.com/blog/entry/133941). No round was targeted.
 
-The [prior experiments](docs/research/POC_RESULTS.md) used synthetic statements, a local Chromium session and a simulated handoff. They left production runner isolation partially verified. Under the requested stop condition, no application changes were made, including independent filter, history or editor work. No website fallback, login, real submission or external inquiry. See [requirements to resume](ROADMAP.md). The requested DESIGN.md was absent from the checkout and available Git history.
+The [prior experiments](docs/research/POC_RESULTS.md) used synthetic statements, a local Chromium session and a simulated handoff. They left production runner isolation partially verified. Under the requested stop condition, no application changes were made, including independent filter, history or editor work. No website fallback, login, real submission or external inquiry. See [requirements to resume](docs/ROADMAP.md). The requested DESIGN.md was absent from the checkout and available Git history.
 
 **Baseline verification.** ESLint, rustfmt, 2 Vitest tests, 5 Rust tests and 11 Python tests passed. Skipped the opt-in network test and four host runner tests. The production Tauri build with `--no-bundle` passed using the local Arch libraries described below, including TypeScript and Vite checks. The blocked workflow could not be tested end to end or manually.
 
 ## Phase 2 · Desktop foundation
 
-**Phase 2 desktop foundation implemented.** The authorized scope covers public reads and local caching. The [Phase 1 results](docs/research/POC_RESULTS.md) and [Phase 0 feasibility decision](docs/research/FEASIBILITY.md) still apply to the broader workflow. See [build instructions](README.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md).
+**Phase 2 desktop foundation implemented.** The authorized scope covers public reads and local caching. The [Phase 1 results](docs/research/POC_RESULTS.md) and [Phase 0 feasibility decision](docs/research/FEASIBILITY.md) still apply to the broader workflow. See [build instructions](README.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
 
 ## Evidence
 

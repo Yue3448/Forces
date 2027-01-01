@@ -241,9 +241,10 @@ cargo test --locked
 | Документ | Назначение |
 | --- | --- |
 | [PROGRESS.md](PROGRESS.md) | Проверенный прогресс, тесты и известные ограничения |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Предварительная архитектура приложения |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Предварительная архитектура приложения |
 | [DESIGN.md](DESIGN.md) | Визуальная система, масштабирование и определения метрик |
-| [ROADMAP.md](ROADMAP.md) | Дорожная карта и условия этапов 1/3 |
+| [ROADMAP.md](docs/ROADMAP.md) | Дорожная карта и условия этапов 1/3 |
+| [DECISIONS.md](docs/DECISIONS.md) | Решения и карточки задач |
 | [docs/PHASE5.md](docs/PHASE5.md) | Настройки, WakaTime, лимиты песочницы и события |
 | [docs/LINUX_DESKTOP.md](docs/LINUX_DESKTOP.md) | Упаковка для Linux, релизная автоматизация и приватный Arch runtime |
 | [docs/CONNECTIVITY.md](docs/CONNECTIVITY.md) | Надёжность синхронизации и ограничения |

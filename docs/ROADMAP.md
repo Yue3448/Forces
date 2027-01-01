@@ -1,6 +1,10 @@
 # Provisional roadmap
 
-Phase 0 is complete. [Phase 1 results](docs/research/POC_RESULTS.md) leave the primary workflow blocked. Explicit direction authorized the narrower Phase 2 public desktop foundation. See [verified progress](PROGRESS.md). The broader practice workflow remains gated.
+Phase 0 is complete. [Phase 1 results](research/POC_RESULTS.md) leave the primary workflow blocked. Explicit direction authorized the narrower Phase 2 public desktop foundation. See [verified progress](../PROGRESS.md). The broader practice workflow remains gated.
+
+## Current work
+
+See [decisions](DECISIONS.md), [001 · Editor](tasks/001-editor.md) and [002 · Test runner](tasks/002-test-runner.md) for the Phase 5 implementation and remaining checks. The Monaco experiments below describe the original plan. The bundled editor uses CodeMirror 6.
 
 ## Remaining Phase 1 gates
 
@@ -29,7 +33,7 @@ Implemented public tracking, problem metadata, recent submissions, local persist
 
 ## Phase 3 · Core competitive programming workflow
 
-**Blocked at integration review.** The requested workflow requires reading the statement and submitting inside Forces. See the [decision and verification record](PROGRESS.md) and [Phase 1 results](docs/research/POC_RESULTS.md). Resume when the following conditions are met.
+**Blocked at integration review.** The requested workflow requires reading the statement and submitting inside Forces. See the [decision and verification record](../PROGRESS.md) and [Phase 1 results](research/POC_RESULTS.md). Resume when the following conditions are met.
 
 1. Establish a permitted way to display complete statements, including formulas, assets and samples. Verify fidelity against authorized problems and document retention limits.
 2. Validate an authorized login and submission path in the target runtime, including session isolation, expiry and logout. Require a reliable receipt to link an explicit attempt to an official ID. An uncertain send must remain unresolved. Any real submission test requires separate explicit approval.
@@ -37,14 +41,14 @@ Implemented public tracking, problem metadata, recent submissions, local persist
 
 ## Phase 4 · Visual design and user experience
 
-Explicitly authorized the public-data interface, personal learning tools and local text workspace independently of Phase 3. See [design](DESIGN.md) and [verification](PROGRESS.md). The Phase 3 gates still apply.
+Explicitly authorized the public-data interface, personal learning tools and local text workspace independently of Phase 3. See [design](../DESIGN.md) and [verification](../PROGRESS.md). The Phase 3 gates still apply.
 
 ## Phase 5 · Integrations, settings and extensibility
 
-The authorized [Phase 5 scope](docs/PHASE5.md) includes settings, WakaTime, bundled editor integrations and bounded local tests for personal drafts. Local Linux installation and native package preparation are also authorized. Distribution, broader runtime compatibility and Phase 3 website gates remain open. See [checks and limits](PROGRESS.md).
+The authorized [Phase 5 scope](PHASE5.md) includes settings, WakaTime, bundled editor integrations and bounded local tests for personal drafts. Local Linux installation and native package preparation are also authorized. Distribution, broader runtime compatibility and Phase 3 website gates remain open. See [checks and limits](../PROGRESS.md).
 
 ## Later work
 
-- **Deferred practice MVP.** Full statement support, advanced language services, broader sandbox validation, external official handoff and ID-linked verdicts. Validate against [MVP scope](docs/research/FEASIBILITY.md).
+- **Deferred practice MVP.** Full statement support, advanced language services, broader sandbox validation, external official handoff and ID-linked verdicts. Validate against [MVP scope](research/FEASIBILITY.md).
 - **Distribution.** Test native packages, migrations, update integrity, privacy and accessibility on supported systems. Publish packages only after explicit release approval.
 - **Optional integrations.** Reassess sanctioned reading or submission, signed reads, and additional runtimes independently. Live contests, virtual and Gym require separate rules and access reviews. No commitment to a hidden form adapter.

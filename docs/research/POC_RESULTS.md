@@ -45,7 +45,7 @@ Rechecked the [API introduction](https://codeforces.com/apiHelp), [methods](http
 
 ## Recommended architecture and reproduction
 
-Keep the [provisional architecture](../../ARCHITECTURE.md) with one native read scheduler, scoped cache, durable attempt ledger, isolated browser identity and a separate fail-closed runner. Preserve raw verdicts and last observations across missing pages. Require an authorized reader and submission mechanism before promising the primary workflow. Avoid coupling application availability to a website session.
+Keep the [provisional architecture](../ARCHITECTURE.md) with one native read scheduler, scoped cache, durable attempt ledger, isolated browser identity and a separate fail-closed runner. Preserve raw verdicts and last observations across missing pages. Require an authorized reader and submission mechanism before promising the primary workflow. Avoid coupling application availability to a website session.
 
 Run from the repository root. The first command runs 11 offline tests and skips four host cases. The second ran **15 tests successfully** on this Arch host. The last three probes are separate opt-in checks. They require curl with header write-out support, Chromium and PyGObject with libsecret and an available session collection respectively. Use one public probe at a time with the shared API budget free.
 

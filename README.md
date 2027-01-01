@@ -248,9 +248,10 @@ Keep separate copies of important work and never enter secrets. To reset the SQL
 | Document | Purpose |
 | --- | --- |
 | [PROGRESS.md](PROGRESS.md) | Verified progress, test results and known limits |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Provisional system architecture |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Provisional system architecture |
 | [DESIGN.md](DESIGN.md) | Visual system, scaling and metric definitions |
-| [ROADMAP.md](ROADMAP.md) | Roadmap and Phase 1/3 integration gates |
+| [ROADMAP.md](docs/ROADMAP.md) | Roadmap and Phase 1/3 integration gates |
+| [DECISIONS.md](docs/DECISIONS.md) | Project decisions and task records |
 | [docs/PHASE5.md](docs/PHASE5.md) | Settings, WakaTime, sandbox limits and event reference |
 | [docs/LINUX_DESKTOP.md](docs/LINUX_DESKTOP.md) | Linux packaging, release automation and private Arch runtime |
 | [docs/CONNECTIVITY.md](docs/CONNECTIVITY.md) | Sync reliability checks and limitations |
