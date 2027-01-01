@@ -1,6 +1,6 @@
 # Linux desktop integration · 2026-12-30
 
-Use the [user installation](../README.md#install-in-the-linux-application-menu) for personal use. Native packages install the same launcher and icons under /usr/share and the executable under /usr/bin. Desktop discovery uses normal XDG paths and distribution cache hooks. No privileged post-install application launch is necessary.
+See [downloads and installation](../README.md#download-forces) for the current Arch Linux and Debian packages. A [user installation](../README.md#install-in-the-linux-application-menu) is also available. Native packages install the same launcher and icons under /usr/share and the executable under /usr/bin. Desktop discovery uses normal XDG paths and distribution cache hooks. No privileged post-install application launch is necessary.
 
 ## Window identity
 
@@ -12,8 +12,8 @@ On X11 the GTK instance and class are `forces` and `Forces`. [StartupWMClass](ht
 
 Start with the [build prerequisites](../README.md#build-locally) and `npm ci`. Use a fresh release for the target system. Do not distribute the Arch-built Debian test archive to Ubuntu users.
 
-- **Arch x86_64** — Run `npm run tauri -- build --no-bundle`, then `(cd packaging/linux && makepkg -f)`. This checkout-local PKGBUILD stages the prebuilt binary. Match pkgver to Cargo.toml before packaging a new version. Install with `sudo pacman -U packaging/linux/forces-0.2.0-1-x86_64.pkg.tar.zst`. Remove with `sudo pacman -R forces`.
-- **Ubuntu 24.04+ target** — On Ubuntu run `npm run tauri -- build --bundles deb`. Install the resulting [Tauri Debian package](https://v2.tauri.app/distribute/debian/) with `sudo apt install ./src-tauri/target/release/bundle/deb/forces_0.2.0_amd64.deb` on amd64. Remove with `sudo apt remove forces`. The config adds libssl3t64 to Tauri's GTK and WebKit dependencies.
+- **Arch x86_64** — Run `npm run tauri -- build --no-bundle`, then `(cd packaging/linux && makepkg -f)`. This checkout-local PKGBUILD stages the prebuilt binary. Match pkgver to Cargo.toml before packaging a new version. Install with `sudo pacman -U packaging/linux/forces-0.2.0-2-x86_64.pkg.tar.zst`. Remove with `sudo pacman -R forces`.
+- **Debian 13 or Ubuntu 24.04+ target** — On the target distribution run `npm run tauri -- build --bundles deb`. Install the resulting [Tauri Debian package](https://v2.tauri.app/distribute/debian/) with `sudo apt install ./src-tauri/target/release/bundle/deb/forces_0.2.0_amd64.deb` on amd64. Remove with `sudo apt remove forces`. The config adds libssl3t64 to Tauri's GTK and WebKit dependencies.
 - **Optional [AppImage](https://v2.tauri.app/distribute/appimage/)** — Run `npm run tauri -- build --bundles appimage` on the oldest intended Ubuntu baseline with system WebKitGTK. Tauri downloads packaging tools. Check the output under src-tauri/target/release/bundle/appimage before use. A standalone file requires separate desktop integration. Delete the file to remove it. This target remains unverified.
 
 ## Private Arch runtime

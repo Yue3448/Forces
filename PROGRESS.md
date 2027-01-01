@@ -1,6 +1,12 @@
-# Project status · 2026-12-31
+# Project status · 2027-01-01
 
-## Phase 5 · Installed clipboard release
+## Phase 5 · Linux downloads
+
+Approved [Forces 0.2.0](https://github.com/Yue3448/Forces/releases/tag/v0.2.0) for GitHub Releases with Arch x86_64 revision 2, Debian 13 amd64 revision 1 and SHA256SUMS. The application source matches 9b07365. The packages include third-party notices. The Arch build requires OpenSSL 4. The earlier Arch-generated Debian test archive linked to OpenSSL 4 despite declaring OpenSSL 3. Rebuilt on Arch against Debian 13 OpenSSL headers and libraries and packaged with Debian dpkg-deb. Verified Debian archive signatures and package hashes. Used makepkg --nodeps with privately extracted Arch WebKitGTK and an isolated package database.
+
+Checked ELF dependencies and relocations for both targets, compared the launchers and seven icons, and opened both extracted packages to guest Home on Xvfb. The Debian check used an isolated filesystem populated with Debian 13 libraries on the Arch kernel. No system installation, clean Debian machine, Ubuntu or upgrade test. Passed 22 Vitest and 22 offline Rust tests. Skipped the opt-in public API test.
+
+## Phase 5 · Installed clipboard release · 2026-12-31
 
 Updated the user-local Arch installation to the release built from e8de45c. Confirmed byte-for-byte equality with the optimized executable. Launched the installed desktop entry through gtk-launch and verified the Forces window on Niri/Wayland belonged to the installed executable. Desktop validation passed with the existing multiple-category hint.
 

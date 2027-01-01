@@ -1,15 +1,18 @@
-# Local packaging only. Build the production executable in this checkout first.
+# Build the production executable in this checkout first.
 pkgname=forces
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='A minimalist Codeforces desktop client'
 arch=(x86_64)
-depends=(gtk3 webkit2gtk-4.1 openssl hicolor-icon-theme)
+depends=(gtk3 webkit2gtk-4.1 'openssl>=4' hicolor-icon-theme)
 optdepends=('python: local helpers' 'bubblewrap: local execution')
 options=(!debug !strip)
 
 package() {
     local project="$startdir/../.." size
+    if [[ -f "$startdir/NOTICES" ]]; then
+        install -Dm644 "$startdir/NOTICES" "$pkgdir/usr/share/licenses/forces/NOTICES"
+    fi
     install -Dm755 "$project/src-tauri/target/release/forces" "$pkgdir/usr/bin/forces"
     install -Dm644 "$startdir/forces.desktop" "$pkgdir/usr/share/applications/forces.desktop"
     for size in 16 32 48 64 128 256 512; do

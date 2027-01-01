@@ -4,6 +4,19 @@ A personal, non-commercial Linux desktop client for public Codeforces profiles, 
 
 Yue3448 created the concept, directed the product and tested it. OpenAI Codex implemented it. Neither Codeforces nor OpenAI endorses or is affiliated with Forces.
 
+## Download Forces
+
+For **v0.2.0**, choose your Linux distribution and run the command in the download directory. Both packages include the desktop launcher and work without Node or a development server.
+
+| System | Download | Install |
+| --- | --- | --- |
+| Arch Linux x86_64 (OpenSSL 4) | [Arch package](https://github.com/Yue3448/Forces/releases/download/v0.2.0/forces-0.2.0-2-x86_64.pkg.tar.zst) | `sudo pacman -U ./forces-0.2.0-2-x86_64.pkg.tar.zst` |
+| Debian 13 amd64 | [Debian package](https://github.com/Yue3448/Forces/releases/download/v0.2.0/forces_0.2.0-1_amd64.deb) | `sudo apt install ./forces_0.2.0-1_amd64.deb` |
+
+To check your download, save [SHA256SUMS](https://github.com/Yue3448/Forces/releases/download/v0.2.0/SHA256SUMS) beside the package and run `sha256sum --ignore-missing -c SHA256SUMS`. Check for `OK` next to the package you downloaded.
+
+Close Forces before upgrading. If you previously used the [user-local installer](#install-in-the-linux-application-menu), uninstall that copy first to avoid launching the older version. See [release notes](https://github.com/Yue3448/Forces/releases/tag/v0.2.0) for test coverage.
+
 ## Using Forces
 
 Enter a current Codeforces handle on Home. The app retrieves public profile data and all publicly visible submissions, then downloads the problemset if absent. Change handle switches the active profile after validation. Refresh account and Refresh catalog are independent. There is no password, sign-in or ownership verification.
@@ -70,7 +83,7 @@ Repeat the build and install to upgrade. To uninstall, close Forces and run `pyt
 Build on the target Linux distribution. Use current stable Rust with Cargo, rustfmt and Clippy, Node 22.12+ and npm. Development tested with Rust 1.99.1, Node 22.23.3 and npm 12.2.1. Install the system build prerequisites first.
 
 - Arch Linux — base-devel, pkgconf, webkit2gtk-4.1, gtk3, openssl, librsvg and xdotool.
-- Ubuntu 24.04 or 26.04 LTS target — build-essential, pkg-config, libwebkit2gtk-4.1-dev, libgtk-3-dev, libssl-dev, librsvg2-dev and libxdo-dev. Ubuntu validation is pending.
+- Debian 13, Ubuntu 24.04 LTS or Ubuntu 26.04 LTS — build-essential, pkg-config, libwebkit2gtk-4.1-dev, libgtk-3-dev, libssl-dev, librsvg2-dev and libxdo-dev. Ubuntu validation is pending.
 
 ```sh
 npm ci
