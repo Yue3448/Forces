@@ -292,7 +292,7 @@ export function Settings({
               "Tab size",
               "tabs",
               [2, 4, 8],
-              "Tab leaves the editor unless accepting a completion or navigating snippet fields.",
+              "Tab accepts an active completion or indents the line. Shift+Tab outdents.",
             )}
             {toggle("Insert spaces", "insertSpaces")}
             {toggle("Code folding", "codeFolding")}
@@ -306,10 +306,14 @@ export function Settings({
             {toggle(
               "Autocompletion",
               "autocompletion",
-              "Native syntax and document-symbol suggestions. No AI completion.",
+              "Identifier-only popup after 2 characters (300ms delay) or Ctrl+Space. Accept with Tab or click. No AI or snippet expansion.",
             )}
             {toggle("Completion while typing", "activateOnTyping")}
-            {toggle("Snippets", "snippets")}
+            {toggle(
+              "Snippets",
+              "snippets",
+              "Saved templates are preserved, but automatic snippet expansion is disabled.",
+            )}
             <SnippetManager prefs={p} set={set} />
 
             <h3>{tr("Language tools")}</h3>

@@ -1,5 +1,20 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Non-intrusive CodeMirror 6 autocompletion · 2027-01-01
+
+Tightened CodeMirror 6 completion and pair-closing so normal typing is never interrupted:
+
+- Replaced `@codemirror/lang-python`'s `python()` bundle (which registered `globalCompletion` with multiline snippets for `def`, `for`, `while`, `try`, `if`, `class`, `import` and `from`) with `new LanguageSupport(pythonLanguage)` plus plain identifier-only Python keywords, built-in globals/functions and `localCompletionSource`, and plain Kotlin keywords with `completeAnyWord`.
+- Disabled snippet completion registration and `snippetKeymap`, set `snippets` default to `false` (preserving saved templates and settings UI), and kept no AI or ghost-text completion.
+- Configured native `autocompletion` with `defaultKeymap: false`, `activateOnTypingDelay: 300`, a 2-character automatic activation threshold (`withMinLength`, bypassed by manual `Ctrl+Space` while still skipping comments and ordinary strings), and a `Prec.highest` keymap binding only `Ctrl-Space`, `Escape`, `ArrowUp`/`ArrowDown`, `PageUp`/`PageDown` and `Tab` (`acceptCompletion`).
+- Added `indentWithTab` so `Tab` indents (and `Shift+Tab` outdents) whenever no completion is active. `Enter` always inserts a newline, `Space` always inserts a space, `Escape` dismisses the popup, and punctuation never accepts a completion.
+- Restricted automatic pair completion exclusively to `()`, `[]`, `{}`, `''` and `""` (removed Python/Kotlin triple quotes and Kotlin backticks) while preserving `bracketMatching`, rainbow brackets, syntax highlighting, WakaTime, autosave, scaling and other editor settings.
+- Updated Settings → Editor hints and Russian localization.
+
+**Checks.** Passed 62 Vitest tests (9 files, including 20 editor tests covering the 2-char/300ms popup threshold, backspace close, `Ctrl+Space` manual activation, identifier-only Python keywords/locals/built-ins, disabled snippet expansion, `Enter`/`Space`/`Escape`/punctuation handling, `Tab`/`Shift+Tab` indentation, comment/string exclusions and exclusive pair completion), ESLint, Prettier, TypeScript (`tsc --noEmit`) and Vite production build (`dist/assets/editor-BPMo754I.js`, 155.53 kB gzip). No Rust changes were made.
+
+**Limits.** Native Tauri/WebKitGTK runtime launch and mouse-click popup acceptance were not manually exercised in this turn; verification ran in Vitest (jsdom), ESLint, Prettier, TypeScript and Vite production bundling.
+
 ## Phase 5 · CodeMirror 6 editor improvements · 2027-01-01
 
 Upgraded the existing CodeMirror 6 workspace editor (`src/editor.tsx`, `src/editor-config.ts`, `src/editor-extensions.ts`, `src/editor-search.ts`, `src/editor-snippets.tsx`) without rewriting the architecture, adding external dependencies or touching the Rust backend. Reconfigured all settings via seven CodeMirror Compartments so toggling options preserves undo history, cursor position and drafts. Preserved WakaTime hooks, autosave, local test execution and independent scaling.

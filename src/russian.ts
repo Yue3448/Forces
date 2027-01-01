@@ -542,16 +542,18 @@ export const russian = {
   "Automatic indentation": "Автоотступы",
   "Insert spaces": "Вставлять пробелы",
   "Code folding": "Сворачивание кода",
-  "Tab leaves the editor unless accepting a completion or navigating snippet fields.":
-    "Tab выходит из редактора, если не выбрано автодополнение и не активен сниппет.",
+  "Tab accepts an active completion or indents the line. Shift+Tab outdents.":
+    "Tab принимает выбранную подсказку или добавляет отступ. Shift+Tab уменьшает отступ.",
   "Ctrl+F Find · Ctrl+H Replace · Ctrl+]/[ Indent · Ctrl+/ Comment · Alt+↑/↓ Move line · Ctrl+Shift+D Duplicate · Ctrl+Alt+↑/↓ Multi-cursor · Ctrl+Space Complete":
     "Ctrl+F Поиск · Ctrl+H Замена · Ctrl+]/[ Отступ · Ctrl+/ Комментарий · Alt+↑/↓ Перенос строки · Ctrl+Shift+D Дублировать · Ctrl+Alt+↑/↓ Мультикурсор · Ctrl+Space Подсказки",
   Intelligence: "Подсказки и сниппеты",
   Autocompletion: "Автодополнение",
-  "Native syntax and document-symbol suggestions. No AI completion.":
-    "Встроенные подсказки синтаксиса и символов документа. Без ИИ.",
+  "Identifier-only popup after 2 characters (300ms delay) or Ctrl+Space. Accept with Tab or click. No AI or snippet expansion.":
+    "Список идентификаторов после 2 символов (задержка 300 мс) или Ctrl+Space. Принятие — по Tab или клику. Без ИИ и сниппетов.",
   "Completion while typing": "Подсказки при вводе",
   Snippets: "Сниппеты",
+  "Saved templates are preserved, but automatic snippet expansion is disabled.":
+    "Сохранённые шаблоны не удаляются, но автоматическое раскрытие сниппетов отключено.",
   "Language tools": "Языковые инструменты",
   "Restore defaults": "Сбросить настройки редактора",
   Deferred: "Отложено",
@@ -561,10 +563,10 @@ export const russian = {
   "Language servers (LSP)": "Языковые серверы (LSP)",
   "Planned separately for Pyright, clangd, rust-analyzer and Kotlin.":
     "Запланировано отдельно для Pyright, clangd, rust-analyzer и Kotlin.",
-  "Native CodeMirror 6 syntax, indentation, completion and snippets. Ruff linting, formatting and LSP are deferred.":
-    "Встроенные подсветка, отступы, автодополнение и сниппеты CodeMirror 6. Проверка Ruff, форматирование и LSP отложены.",
-  "Native CodeMirror 6 stream highlighting, keyword completion and snippets. Kotlin LSP is deferred.":
-    "Встроенные подсветка потока, автодополнение ключевых слов и сниппеты CodeMirror 6. LSP для Kotlin отложен.",
+  "Native CodeMirror 6 syntax, indentation and non-intrusive identifier completion. Automatic snippet expansion, Ruff linting, formatting and LSP are deferred.":
+    "Встроенные подсветка, отступы и ненавязчивое автодополнение идентификаторов CodeMirror 6. Автораскрытие сниппетов, проверка Ruff, форматирование и LSP отложены.",
+  "Native CodeMirror 6 stream highlighting and non-intrusive identifier completion. Automatic snippet expansion and Kotlin LSP are deferred.":
+    "Встроенные подсветка потока и ненавязчивое автодополнение идентификаторов CodeMirror 6. Автораскрытие сниппетов и LSP для Kotlin отложены.",
   "Manage snippets": "Управление сниппетами",
   "Use ${name} or ${} for editable placeholders. Press Tab to jump between fields.":
     "Используйте ${name} или ${} для полей ввода. Нажимайте Tab для перехода между ними.",

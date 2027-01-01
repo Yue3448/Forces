@@ -1,14 +1,29 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Compartment, EditorSelection, EditorState } from "@codemirror/state";
-import { history, undoDepth } from "@codemirror/commands";
-import { insertBracket } from "@codemirror/autocomplete";
+import { EditorView, keymap } from "@codemirror/view";
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+  undoDepth,
+} from "@codemirror/commands";
+import { indentUnit } from "@codemirror/language";
+import {
+  closeBracketsKeymap,
+  completionStatus,
+  currentCompletions,
+  insertBracket,
+  startCompletion,
+} from "@codemirror/autocomplete";
 import { InterfaceLocaleContext } from "./i18n";
 import {
   activeSnippets,
   builtinSnippets,
   clampLineHeight,
+  editorExtraDefaults,
   normalizeSnippetIndent,
   restoreEditorPrefs,
   sanitizeSnippets,
@@ -16,6 +31,9 @@ import {
 import {
   closeBracketsExtension,
   collectRainbowBrackets,
+  COMPLETION_MIN_CHARS,
+  COMPLETION_TYPING_DELAY_MS,
+  createAutocompletionExtension,
   createLanguageExtension,
   createThemeExtension,
   shouldSkipAutoClose,
@@ -37,7 +55,7 @@ function makeState(
         ? EditorSelection.range(anchor, head ?? anchor)
         : undefined,
     extensions: [
-      createLanguageExtension(language, true, [], [], true, 4),
+      createLanguageExtension(language),
       closeBracketsExtension(language, true, true),
     ],
   });
@@ -52,6 +70,8 @@ describe("editor config and snippets", () => {
     expect(upgraded.autoCloseBrackets).toBe(true);
     expect(upgraded.autoCloseQuotes).toBe(true);
     expect(upgraded.insertSpaces).toBe(true);
+    expect(upgraded.snippets).toBe(false);
+    expect(editorExtraDefaults.snippets).toBe(false);
     expect(upgraded.customSnippets).toEqual([]);
     expect(upgraded.disabledSnippets).toEqual([]);
 
@@ -178,7 +198,7 @@ describe("bracket and quote auto-close guards", () => {
     expect(shouldSkipAutoClose(kotlinComment, 7, "{")).toBe(true);
   });
 
-  it("supports native wrapping, independent toggles and Kotlin backticks", () => {
+  it("supports native wrapping, independent toggles and excludes backticks/triple quotes", () => {
     const wrapped = makeState("abc", "Python", 0, 3);
     const tr = insertBracket(wrapped, "(");
     expect(tr?.state.doc.toString()).toBe("(abc)");
@@ -186,7 +206,7 @@ describe("bracket and quote auto-close guards", () => {
     const quotesOnly = EditorState.create({
       doc: "",
       extensions: [
-        createLanguageExtension("Python", false, [], [], true, 4),
+        createLanguageExtension("Python"),
         closeBracketsExtension("Python", false, true),
       ],
     });
@@ -196,15 +216,31 @@ describe("bracket and quote auto-close guards", () => {
     const bracketsOnly = EditorState.create({
       doc: "",
       extensions: [
-        createLanguageExtension("Python", false, [], [], true, 4),
+        createLanguageExtension("Python"),
         closeBracketsExtension("Python", true, false),
       ],
     });
     expect(insertBracket(bracketsOnly, "[")?.state.doc.toString()).toBe("[]");
+    expect(insertBracket(bracketsOnly, "{")?.state.doc.toString()).toBe("{}");
     expect(insertBracket(bracketsOnly, "'")).toBeNull();
 
+    // Exclusive pair completion: no backticks in Kotlin or Python
     const kotlinBacktick = makeState("", "Kotlin", 0);
-    expect(insertBracket(kotlinBacktick, "`")?.state.doc.toString()).toBe("``");
+    expect(insertBracket(kotlinBacktick, "`")).toBeNull();
+    const pythonBacktick = makeState("", "Python", 0);
+    expect(insertBracket(pythonBacktick, "`")).toBeNull();
+
+    // Triple quotes must not auto-close beyond the single pair
+    const pythonQuoteCfg = makeState("", "Python", 0).languageDataAt(
+      "closeBrackets",
+      0,
+    )[0] as { brackets?: string[] };
+    expect(pythonQuoteCfg.brackets).toEqual(["(", "[", "{", "'", '"']);
+    const kotlinQuoteCfg = makeState("", "Kotlin", 0).languageDataAt(
+      "closeBrackets",
+      0,
+    )[0] as { brackets?: string[] };
+    expect(kotlinQuoteCfg.brackets).toEqual(["(", "[", "{", "'", '"']);
   });
 });
 
@@ -244,5 +280,351 @@ describe("snippet manager localization", () => {
     expect(html).toContain("Управление сниппетами");
     expect(html).toContain("Главная функция");
     expect(html).toContain("Добавить сниппет");
+  });
+});
+
+function ensureRangeRects() {
+  if (typeof Range !== "undefined" && !Range.prototype.getClientRects) {
+    Range.prototype.getClientRects = () =>
+      ({
+        length: 0,
+        item: () => null,
+        [Symbol.iterator]: function* () {},
+      }) as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        height: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+  }
+}
+
+function createTestView(
+  doc: string,
+  language: "Python" | "Kotlin" = "Python",
+  options: {
+    activateOnTyping?: boolean;
+    insertSpaces?: boolean;
+    tabs?: number;
+  } = {},
+) {
+  ensureRangeRects();
+  const { activateOnTyping = true, insertSpaces = true, tabs = 4 } = options;
+  const parent = document.createElement("div");
+  document.body.appendChild(parent);
+  const view = new EditorView({
+    parent,
+    doc,
+    extensions: [
+      history(),
+      EditorState.tabSize.of(tabs),
+      indentUnit.of(insertSpaces ? " ".repeat(tabs) : "\t"),
+      createLanguageExtension(language),
+      closeBracketsExtension(language, true, true),
+      createAutocompletionExtension(true, activateOnTyping),
+      keymap.of([
+        ...closeBracketsKeymap,
+        indentWithTab,
+        ...defaultKeymap,
+        ...historyKeymap,
+      ]),
+    ],
+  });
+  return {
+    view,
+    destroy: () => {
+      view.destroy();
+      parent.remove();
+    },
+  };
+}
+
+function key(
+  view: EditorView,
+  k: string,
+  init: KeyboardEventInit = {},
+): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key: k,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  view.contentDOM.dispatchEvent(event);
+  return event;
+}
+
+function typeText(view: EditorView, text: string) {
+  const { from, to } = view.state.selection.main;
+  // Let EditorView inputHandlers (e.g. closeBrackets) run just like browser input.
+  let handled = false;
+  view.state.facet(EditorView.inputHandler).some((handler) => {
+    if (handler(view, from, to, text, () => view.state.update())) {
+      handled = true;
+      return true;
+    }
+    return false;
+  });
+  if (!handled) {
+    view.dispatch({
+      changes: { from, to, insert: text },
+      selection: EditorSelection.cursor(from + text.length),
+      userEvent: "input.type",
+    });
+  }
+}
+
+describe("non-intrusive autocompletion behavior", () => {
+  it("requires at least 2 characters automatically with a 250-350ms delay", async () => {
+    expect(COMPLETION_MIN_CHARS).toBe(2);
+    expect(COMPLETION_TYPING_DELAY_MS).toBeGreaterThanOrEqual(250);
+    expect(COMPLETION_TYPING_DELAY_MS).toBeLessThanOrEqual(350);
+
+    vi.useFakeTimers();
+    const { view, destroy } = createTestView("");
+    try {
+      typeText(view, "p");
+      await vi.advanceTimersByTimeAsync(400);
+      expect(completionStatus(view.state)).toBeNull();
+
+      typeText(view, "r");
+      // Still within the 300ms activation delay: popup must not be active yet.
+      await vi.advanceTimersByTimeAsync(150);
+      expect(completionStatus(view.state)).not.toBe("active");
+      expect(currentCompletions(view.state)).toEqual([]);
+
+      await vi.advanceTimersByTimeAsync(200);
+      expect(completionStatus(view.state)).toBe("active");
+      expect(currentCompletions(view.state).map((c) => c.label)).toContain(
+        "print",
+      );
+
+      // Backspacing below 2 characters closes the popup.
+      view.dispatch({
+        changes: { from: 1, to: 2, insert: "" },
+        selection: EditorSelection.cursor(1),
+        userEvent: "delete.backward",
+      });
+      await vi.advanceTimersByTimeAsync(400);
+      expect(completionStatus(view.state)).toBeNull();
+    } finally {
+      destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it("allows manual Ctrl+Space activation even for a single character", async () => {
+    vi.useFakeTimers();
+    const { view, destroy } = createTestView("p");
+    try {
+      view.dispatch({ selection: EditorSelection.cursor(1) });
+      expect(startCompletion(view)).toBe(true);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(completionStatus(view.state)).toBe("active");
+      expect(currentCompletions(view.state).map((c) => c.label)).toContain(
+        "print",
+      );
+
+      // Ctrl+Space shortcut also triggers manual completion
+      key(view, "Escape");
+      expect(completionStatus(view.state)).toBeNull();
+      key(view, " ", { ctrlKey: true });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(completionStatus(view.state)).toBe("active");
+    } finally {
+      destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps suggestions identifier-only without snippets or arguments", async () => {
+    vi.useFakeTimers();
+    const { view, destroy } = createTestView("def my_helper():\n    pass\n");
+    try {
+      const end = view.state.doc.length;
+      view.dispatch({ selection: EditorSelection.cursor(end) });
+
+      // Keyword 'def' must be a plain identifier (no multiline snippet)
+      typeText(view, "de");
+      await vi.advanceTimersByTimeAsync(450);
+      const defItems = currentCompletions(view.state);
+      const defIdx = defItems.findIndex((c) => c.label === "def");
+      expect(defIdx).toBeGreaterThanOrEqual(0);
+      const defItem = defItems[defIdx];
+      expect(defItem.apply).toBeUndefined();
+      expect(defItem.detail).toBeUndefined();
+      expect(defItems.some((c) => c.label === "main")).toBe(false);
+
+      // Navigate to 'def' and accept with Tab: inserts only 'def'
+      for (let i = 0; i < defIdx; i++) key(view, "ArrowDown");
+      key(view, "Tab");
+      expect(view.state.doc.sliceString(end)).toBe("def");
+
+      // Local symbol suggestion (on a fresh statement line)
+      view.dispatch({
+        changes: { from: end, to: view.state.doc.length, insert: "" },
+        selection: EditorSelection.cursor(end),
+      });
+      typeText(view, "my_");
+      await vi.advanceTimersByTimeAsync(450);
+      const localItems = currentCompletions(view.state);
+      const helperIdx = localItems.findIndex((c) => c.label === "my_helper");
+      expect(helperIdx).toBeGreaterThanOrEqual(0);
+      for (let i = 0; i < helperIdx; i++) key(view, "ArrowDown");
+      key(view, "Tab");
+      expect(view.state.doc.sliceString(end)).toBe("my_helper");
+
+      // Built-in function inserts identifier only without parens or arguments
+      typeText(view, "\npri");
+      await vi.advanceTimersByTimeAsync(450);
+      const builtinItems = currentCompletions(view.state);
+      const printIdx = builtinItems.findIndex((c) => c.label === "print");
+      expect(printIdx).toBeGreaterThanOrEqual(0);
+      for (let i = 0; i < printIdx; i++) key(view, "ArrowDown");
+      key(view, "Tab");
+      expect(view.state.doc.sliceString(end)).toBe("my_helper\nprint");
+    } finally {
+      destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it("never accepts completions on Enter, Space, or punctuation; Escape dismisses", async () => {
+    vi.useFakeTimers();
+    const { view, destroy } = createTestView("");
+    try {
+      // Enter must always insert a newline
+      typeText(view, "pri");
+      await vi.advanceTimersByTimeAsync(450);
+      expect(completionStatus(view.state)).toBe("active");
+      key(view, "Enter");
+      expect(view.state.doc.toString()).toBe("pri\n");
+      expect(completionStatus(view.state)).toBeNull();
+
+      // Space must always insert a space
+      typeText(view, "pri");
+      await vi.advanceTimersByTimeAsync(450);
+      expect(completionStatus(view.state)).toBe("active");
+      typeText(view, " ");
+      expect(view.state.doc.toString()).toBe("pri\npri ");
+      expect(completionStatus(view.state)).not.toBe("active");
+      await vi.advanceTimersByTimeAsync(400);
+      expect(completionStatus(view.state)).toBeNull();
+
+      // Punctuation (e.g. '(') must not accept completion; pairs still auto-close
+      typeText(view, "pri");
+      await vi.advanceTimersByTimeAsync(450);
+      expect(completionStatus(view.state)).toBe("active");
+      typeText(view, "(");
+      expect(view.state.doc.toString()).toBe("pri\npri pri()");
+      expect(completionStatus(view.state)).not.toBe("active");
+      await vi.advanceTimersByTimeAsync(400);
+      expect(completionStatus(view.state)).toBeNull();
+
+      // Escape dismisses popup without inserting or accepting
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: "" },
+        selection: EditorSelection.cursor(0),
+      });
+      typeText(view, "pri");
+      await vi.advanceTimersByTimeAsync(450);
+      expect(completionStatus(view.state)).toBe("active");
+      key(view, "Escape");
+      expect(completionStatus(view.state)).toBeNull();
+      expect(view.state.doc.toString()).toBe("pri");
+
+      // Additional punctuation ('.', ',', ':', ';') must never accept completion
+      for (const ch of [".", ",", ":", ";"]) {
+        view.dispatch({
+          changes: { from: 0, to: view.state.doc.length, insert: "" },
+          selection: EditorSelection.cursor(0),
+        });
+        typeText(view, "pri");
+        await vi.advanceTimersByTimeAsync(450);
+        expect(completionStatus(view.state)).toBe("active");
+        typeText(view, ch);
+        expect(view.state.doc.toString()).toBe(`pri${ch}`);
+        expect(completionStatus(view.state)).not.toBe("active");
+        await vi.advanceTimersByTimeAsync(400);
+        expect(completionStatus(view.state)).toBeNull();
+      }
+    } finally {
+      destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it("retains normal Tab indentation when no completion popup is active", () => {
+    const { view, destroy } = createTestView("x = 1");
+    try {
+      view.dispatch({ selection: EditorSelection.cursor(5) });
+      expect(completionStatus(view.state)).toBeNull();
+      key(view, "Tab");
+      expect(view.state.doc.toString()).toBe("    x = 1");
+      key(view, "Tab", { shiftKey: true });
+      expect(view.state.doc.toString()).toBe("x = 1");
+    } finally {
+      destroy();
+    }
+  });
+
+  it("does not open suggestions inside Python comments or ordinary strings", async () => {
+    vi.useFakeTimers();
+    const { view, destroy } = createTestView('# pr\ns = "pr"\n');
+    try {
+      // Inside comment
+      view.dispatch({ selection: EditorSelection.cursor(4) });
+      startCompletion(view);
+      await vi.advanceTimersByTimeAsync(150);
+      expect(completionStatus(view.state)).toBeNull();
+
+      // Inside ordinary string
+      view.dispatch({ selection: EditorSelection.cursor(12) });
+      startCompletion(view);
+      await vi.advanceTimersByTimeAsync(150);
+      expect(completionStatus(view.state)).toBeNull();
+    } finally {
+      destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it("supports automatic pair completion exclusively for (), [], {}, '' and \"\"", () => {
+    const { view, destroy } = createTestView("");
+    try {
+      const pairs: [string, string][] = [
+        ["(", "()"],
+        ["[", "[]"],
+        ["{", "{}"],
+        ["'", "''"],
+        ['"', '""'],
+      ];
+      for (const [open, expected] of pairs) {
+        view.dispatch({
+          changes: { from: 0, to: view.state.doc.length, insert: "" },
+          selection: EditorSelection.cursor(0),
+        });
+        typeText(view, open);
+        expect(view.state.doc.toString()).toBe(expected);
+        expect(view.state.selection.main.head).toBe(1);
+      }
+
+      // Backticks do not auto-close
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: "" },
+        selection: EditorSelection.cursor(0),
+      });
+      typeText(view, "`");
+      expect(view.state.doc.toString()).toBe("`");
+    } finally {
+      destroy();
+    }
   });
 });

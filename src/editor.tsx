@@ -15,6 +15,7 @@ import {
   defaultKeymap,
   history,
   historyKeymap,
+  indentWithTab,
   insertNewline,
 } from "@codemirror/commands";
 import {
@@ -91,9 +92,6 @@ export default function Editor({
     codeFolding: folding,
     autocompletion: enableCompletion,
     activateOnTyping,
-    snippets,
-    customSnippets,
-    disabledSnippets,
     interfaceScale,
   } = prefs;
   const { file, language } = info;
@@ -167,25 +165,10 @@ export default function Editor({
   useEffect(() => {
     instance.current?.dispatch({
       effects: compartments.current.language.reconfigure(
-        createLanguageExtension(
-          language,
-          snippets,
-          customSnippets,
-          disabledSnippets,
-          insertSpaces,
-          tabs,
-        ),
+        createLanguageExtension(language),
       ),
     });
-  }, [
-    file,
-    language,
-    snippets,
-    customSnippets,
-    disabledSnippets,
-    insertSpaces,
-    tabs,
-  ]);
+  }, [file, language]);
 
   useEffect(() => {
     instance.current?.dispatch({
@@ -258,7 +241,12 @@ export default function Editor({
     instance.current?.dispatch({
       effects: compartments.current.keymap.reconfigure([
         enterOverride,
-        keymap.of([...extraKeys, ...defaultKeymap, ...historyKeymap]),
+        keymap.of([
+          ...extraKeys,
+          indentWithTab,
+          ...defaultKeymap,
+          ...historyKeymap,
+        ]),
       ]),
     });
   }, [file, autoIndent, autoCloseBrackets, autoCloseQuotes, folding]);

@@ -35,7 +35,7 @@ export const languageProviders: readonly LanguageToolProvider[] = [
       formatting: false,
     },
     status: "ready",
-    note: "Native CodeMirror 6 syntax, indentation, completion and snippets. Ruff linting, formatting and LSP are deferred.",
+    note: "Native CodeMirror 6 syntax, indentation and non-intrusive identifier completion. Automatic snippet expansion, Ruff linting, formatting and LSP are deferred.",
   },
   {
     id: "kotlin-codemirror",
@@ -47,7 +47,7 @@ export const languageProviders: readonly LanguageToolProvider[] = [
       formatting: false,
     },
     status: "ready",
-    note: "Native CodeMirror 6 stream highlighting, keyword completion and snippets. Kotlin LSP is deferred.",
+    note: "Native CodeMirror 6 stream highlighting and non-intrusive identifier completion. Automatic snippet expansion and Kotlin LSP are deferred.",
   },
 ];
 
@@ -128,7 +128,7 @@ export const editorExtraDefaults = {
   codeFolding: true,
   autocompletion: true,
   activateOnTyping: true,
-  snippets: true,
+  snippets: false,
   customSnippets: [] as SnippetEntry[],
   disabledSnippets: [] as string[],
 };

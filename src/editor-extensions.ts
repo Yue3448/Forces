@@ -6,22 +6,21 @@ import {
   completeAnyWord,
   completeFromList,
   ifNotIn,
-  nextSnippetField,
-  prevSnippetField,
-  clearSnippet,
+  moveCompletionSelection,
   snippetCompletion,
-  snippetKeymap,
+  startCompletion,
   type Completion,
+  type CompletionContext,
   type CompletionSource,
 } from "@codemirror/autocomplete";
 import {
   HighlightStyle,
+  LanguageSupport,
   StreamLanguage,
   syntaxHighlighting,
   syntaxTree,
-  type LanguageSupport,
 } from "@codemirror/language";
-import { python, pythonLanguage } from "@codemirror/lang-python";
+import { localCompletionSource, pythonLanguage } from "@codemirror/lang-python";
 import { kotlin } from "@codemirror/legacy-modes/mode/clike";
 import {
   EditorSelection,
@@ -33,10 +32,12 @@ import {
 import {
   Decoration,
   EditorView,
+  keymap,
   layer,
   RectangleMarker,
   ViewPlugin,
   type DecorationSet,
+  type KeyBinding,
   type ViewUpdate,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
@@ -104,6 +105,11 @@ const PYTHON_STRING_PREFIXES = [
   "RB",
 ];
 
+export const COMPLETION_MIN_CHARS = 2;
+export const COMPLETION_TYPING_DELAY_MS = 300;
+
+const IDENT_BEFORE = /[\w\xa1-\uffff]+$/;
+
 const PYTHON_KEYWORDS: readonly Completion[] = [
   "and",
   "as",
@@ -112,13 +118,19 @@ const PYTHON_KEYWORDS: readonly Completion[] = [
   "await",
   "break",
   "case",
+  "class",
   "continue",
+  "def",
   "del",
   "elif",
   "else",
   "except",
   "finally",
+  "for",
+  "from",
   "global",
+  "if",
+  "import",
   "in",
   "is",
   "lambda",
@@ -129,9 +141,258 @@ const PYTHON_KEYWORDS: readonly Completion[] = [
   "pass",
   "raise",
   "return",
+  "try",
+  "while",
   "with",
   "yield",
 ].map((label) => ({ label, type: "keyword", boost: -1 }));
+
+const PYTHON_BUILTINS: readonly Completion[] = [
+  ...[
+    "__annotations__",
+    "__builtins__",
+    "__debug__",
+    "__doc__",
+    "__import__",
+    "__loader__",
+    "__name__",
+    "__package__",
+    "__spec__",
+    "False",
+    "None",
+    "True",
+  ].map((label) => ({ label, type: "constant" })),
+  ...[
+    "ArithmeticError",
+    "AssertionError",
+    "AttributeError",
+    "BaseException",
+    "BlockingIOError",
+    "BrokenPipeError",
+    "BufferError",
+    "BytesWarning",
+    "ChildProcessError",
+    "ConnectionAbortedError",
+    "ConnectionError",
+    "ConnectionRefusedError",
+    "ConnectionResetError",
+    "DeprecationWarning",
+    "EOFError",
+    "Ellipsis",
+    "EncodingWarning",
+    "EnvironmentError",
+    "Exception",
+    "FileExistsError",
+    "FileNotFoundError",
+    "FloatingPointError",
+    "FutureWarning",
+    "GeneratorExit",
+    "IOError",
+    "ImportError",
+    "ImportWarning",
+    "IndentationError",
+    "IndexError",
+    "InterruptedError",
+    "IsADirectoryError",
+    "KeyError",
+    "KeyboardInterrupt",
+    "LookupError",
+    "MemoryError",
+    "ModuleNotFoundError",
+    "NameError",
+    "NotADirectoryError",
+    "NotImplemented",
+    "NotImplementedError",
+    "OSError",
+    "OverflowError",
+    "PendingDeprecationWarning",
+    "PermissionError",
+    "ProcessLookupError",
+    "RecursionError",
+    "ReferenceError",
+    "ResourceWarning",
+    "RuntimeError",
+    "RuntimeWarning",
+    "StopAsyncIteration",
+    "StopIteration",
+    "SyntaxError",
+    "SyntaxWarning",
+    "SystemError",
+    "SystemExit",
+    "TabError",
+    "TimeoutError",
+    "TypeError",
+    "UnboundLocalError",
+    "UnicodeDecodeError",
+    "UnicodeEncodeError",
+    "UnicodeError",
+    "UnicodeTranslateError",
+    "UnicodeWarning",
+    "UserWarning",
+    "ValueError",
+    "Warning",
+    "ZeroDivisionError",
+  ].map((label) => ({ label, type: "type" })),
+  ...[
+    "bool",
+    "bytearray",
+    "bytes",
+    "classmethod",
+    "complex",
+    "float",
+    "frozenset",
+    "int",
+    "list",
+    "map",
+    "memoryview",
+    "object",
+    "range",
+    "set",
+    "staticmethod",
+    "str",
+    "super",
+    "tuple",
+    "type",
+  ].map((label) => ({ label, type: "class" })),
+  ...[
+    "abs",
+    "aiter",
+    "all",
+    "anext",
+    "any",
+    "ascii",
+    "bin",
+    "breakpoint",
+    "callable",
+    "chr",
+    "compile",
+    "delattr",
+    "dict",
+    "dir",
+    "divmod",
+    "enumerate",
+    "eval",
+    "exec",
+    "exit",
+    "filter",
+    "format",
+    "getattr",
+    "globals",
+    "hasattr",
+    "hash",
+    "help",
+    "hex",
+    "id",
+    "input",
+    "isinstance",
+    "issubclass",
+    "iter",
+    "len",
+    "license",
+    "locals",
+    "max",
+    "min",
+    "next",
+    "oct",
+    "open",
+    "ord",
+    "pow",
+    "print",
+    "property",
+    "quit",
+    "repr",
+    "reversed",
+    "round",
+    "setattr",
+    "slice",
+    "sorted",
+    "sum",
+    "vars",
+    "zip",
+  ].map((label) => ({ label, type: "function" })),
+];
+
+const KOTLIN_KEYWORDS: readonly Completion[] = [
+  "as",
+  "break",
+  "class",
+  "companion",
+  "continue",
+  "data",
+  "do",
+  "else",
+  "enum",
+  "false",
+  "finally",
+  "for",
+  "fun",
+  "if",
+  "import",
+  "in",
+  "inline",
+  "interface",
+  "internal",
+  "is",
+  "null",
+  "object",
+  "override",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "sealed",
+  "super",
+  "suspend",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "val",
+  "var",
+  "when",
+  "while",
+].map((label) => ({ label, type: "keyword", boost: -1 }));
+
+/**
+ * Only query completion automatically once the user has typed at least
+ * `minLength` identifier characters. Manual activation (Ctrl+Space) bypasses
+ * the character threshold while still respecting comment/string exclusions.
+ */
+function withMinLength(
+  source: CompletionSource,
+  minLength = COMPLETION_MIN_CHARS,
+): CompletionSource {
+  return (context: CompletionContext) => {
+    if (!context.explicit) {
+      const word = context.matchBefore(IDENT_BEFORE);
+      if (!word || word.to - word.from < minLength) return null;
+    }
+    const result = source(context);
+    if (!result || context.explicit || result instanceof Promise) return result;
+    const baseValidFor = result.validFor;
+    if (!baseValidFor) return result;
+    return {
+      ...result,
+      validFor(text, from, to, state) {
+        if (text.length < minLength) return false;
+        return typeof baseValidFor === "function"
+          ? baseValidFor(text, from, to, state)
+          : baseValidFor.test(text);
+      },
+    };
+  };
+}
+
+export const completionKeymapBindings: readonly KeyBinding[] = [
+  { key: "Ctrl-Space", run: startCompletion },
+  { key: "Escape", run: closeCompletion },
+  { key: "ArrowDown", run: moveCompletionSelection(true) },
+  { key: "ArrowUp", run: moveCompletionSelection(false) },
+  { key: "PageDown", run: moveCompletionSelection(true, "page") },
+  { key: "PageUp", run: moveCompletionSelection(false, "page") },
+  { key: "Tab", run: acceptCompletion },
+];
 
 const RAINBOW_MAX_DOC_CHARS = 200_000;
 const RAINBOW_COLORS = 5;
@@ -196,12 +457,7 @@ export function closeBracketsGuard(): Extension {
     EditorView.inputHandler.of((view, from, to, insert) => {
       if (view.state.readOnly || view.compositionStarted) return false;
       if (from !== to || insert.length !== 1) return false;
-      if (
-        !OPEN_TO_CLOSE[insert] &&
-        insert !== "'" &&
-        insert !== '"' &&
-        insert !== "`"
-      )
+      if (!OPEN_TO_CLOSE[insert] && insert !== "'" && insert !== '"')
         return false;
       const sel = view.state.selection.main;
       if (!sel.empty || sel.from !== from) return false;
@@ -224,11 +480,7 @@ export function closeBracketsConfigExtension(
 ): Extension {
   const brackets: string[] = [];
   if (autoCloseBrackets) brackets.push("(", "[", "{");
-  if (autoCloseQuotes) {
-    brackets.push("'", '"');
-    if (language === "Python") brackets.push("'''", '"""');
-    if (language === "Kotlin") brackets.push('"""', "`");
-  }
+  if (autoCloseQuotes) brackets.push("'", '"');
   return Prec.high(
     EditorState.languageData.of(() => [
       {
@@ -575,60 +827,44 @@ export function createSnippetSource(
   return ifNotIn(blocked, completeFromList(completions));
 }
 
-export function createLanguageExtension(
-  language: Language,
-  enableSnippets: boolean,
-  customSnippets: readonly SnippetEntry[],
-  disabledSnippets: readonly string[],
-  insertSpaces: boolean,
-  tabs: number,
-): Extension {
+export function createLanguageExtension(language: Language): Extension {
+  // Keep snippet parameters for API compatibility; snippet completions are
+  // intentionally disabled so accepting a suggestion inserts only an identifier.
   const extensions: Extension[] = [];
   if (language === "Python") {
-    const lang: LanguageSupport = python();
+    // Use pythonLanguage directly instead of python() so @codemirror/lang-python's
+    // globalCompletion (which bundles multiline snippets) is not registered.
     extensions.push(
-      lang,
+      new LanguageSupport(pythonLanguage),
       pythonLanguage.data.of({
-        autocomplete: ifNotIn(
-          DONT_COMPLETE_PYTHON,
-          completeFromList(PYTHON_KEYWORDS),
+        autocomplete: withMinLength(
+          ifNotIn(DONT_COMPLETE_PYTHON, localCompletionSource),
+        ),
+      }),
+      pythonLanguage.data.of({
+        autocomplete: withMinLength(
+          ifNotIn(
+            DONT_COMPLETE_PYTHON,
+            completeFromList([...PYTHON_BUILTINS, ...PYTHON_KEYWORDS]),
+          ),
         ),
       }),
     );
-    if (enableSnippets) {
-      extensions.push(
-        pythonLanguage.data.of({
-          autocomplete: createSnippetSource(
-            "Python",
-            customSnippets,
-            disabledSnippets,
-            insertSpaces,
-            tabs,
-          ),
-        }),
-      );
-    }
   } else {
     const kt = StreamLanguage.define(kotlin);
     extensions.push(
       kt,
       kt.data.of({
-        autocomplete: ifNotIn(DONT_COMPLETE_KOTLIN, completeAnyWord),
+        autocomplete: withMinLength(
+          ifNotIn(DONT_COMPLETE_KOTLIN, completeAnyWord),
+        ),
+      }),
+      kt.data.of({
+        autocomplete: withMinLength(
+          ifNotIn(DONT_COMPLETE_KOTLIN, completeFromList(KOTLIN_KEYWORDS)),
+        ),
       }),
     );
-    if (enableSnippets) {
-      extensions.push(
-        kt.data.of({
-          autocomplete: createSnippetSource(
-            "Kotlin",
-            customSnippets,
-            disabledSnippets,
-            insertSpaces,
-            tabs,
-          ),
-        }),
-      );
-    }
   }
   return extensions;
 }
@@ -641,22 +877,16 @@ export function createAutocompletionExtension(
   return [
     autocompletion({
       activateOnTyping,
-      defaultKeymap: true,
+      activateOnTypingDelay: COMPLETION_TYPING_DELAY_MS,
+      defaultKeymap: false,
       icons: true,
       maxRenderedOptions: 40,
       optionClass: (c) => `cm-completion-type-${c.type ?? "text"}`,
     }),
-    snippetKeymap.of([
-      {
-        key: "Tab",
-        run: (view) => acceptCompletion(view) || nextSnippetField(view),
-        shift: prevSnippetField,
-      },
-      {
-        key: "Escape",
-        run: (view) => closeCompletion(view) || clearSnippet(view),
-      },
-    ]),
+    // Precedence above search (Prec.high) and defaultKeymap so Tab accepts an
+    // active completion (falling through to indent otherwise), Escape closes
+    // the popup first, and Enter/Space/punctuation never accept completions.
+    Prec.highest(keymap.of(completionKeymapBindings)),
   ];
 }
 
