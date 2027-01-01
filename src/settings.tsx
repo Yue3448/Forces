@@ -177,7 +177,7 @@ export function Settings({
   }
   return (
     <div className="preferences">
-      <div className="row tabs">
+      <div className="row tabs" role="tablist">
         {(Object.keys(sections) as Section[]).map((name) => {
           const Icon = sections[name];
           return (
@@ -526,16 +526,19 @@ export function Settings({
           <>
             <div className="identity">
               <Brand />
-              <div>
+              <div className="identity-meta">
                 <h2>{tr("A better space to think.")}</h2>
+                <div className="row identity-badges">
+                  <span className="version-pill">
+                    {import.meta.env.VITE_FORCES_VERSION || version}
+                  </span>
+                  <small>{tr("Linux desktop")}</small>
+                </div>
                 <small>
-                  {import.meta.env.VITE_FORCES_VERSION || version} ·{" "}
-                  {tr("Linux desktop")}
+                  {tr(
+                    "Unofficial Codeforces client · Personal, non-commercial project",
+                  )}
                 </small>
-                <br />
-                {tr(
-                  "Unofficial Codeforces client · Personal, non-commercial project",
-                )}
               </div>
             </div>
             <p>

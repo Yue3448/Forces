@@ -375,7 +375,7 @@ function Desktop({
     </button>
   );
   const coverage = (
-    <p>
+    <p className="coverage-line">
       {tr(
         "Codeforces · {submissions} cached submissions · {solves} distinct solves",
         {
@@ -840,6 +840,7 @@ function Desktop({
         </form>
       </dialog>
       <dialog
+        className="palette-dialog"
         aria-label={tr("Commands")}
         ref={palette}
         onClick={(ev) => {
@@ -847,45 +848,50 @@ function Desktop({
         }}
       >
         <div className="stack">
-          <input
-            autoFocus
-            aria-label={tr("Find command")}
-            placeholder={tr("Find a command…")}
-            value={query}
-            onChange={(e) => {
-              search(e.target.value);
-              highlight(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                matches[index]?.[1]();
-                palette.current?.close();
-              }
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                highlight(
-                  (index + (e.key === "ArrowDown" ? 1 : -1) + matches.length) %
-                    (matches.length || 1),
-                );
-              }
-            }}
-          />
-          {matches.map(([label, action], i) => (
-            <button
-              key={label}
-              aria-pressed={i === index}
-              onClick={() => {
-                action();
-                palette.current?.close();
+          <div className="palette-input-wrap">
+            <Command />
+            <input
+              autoFocus
+              aria-label={tr("Find command")}
+              placeholder={tr("Find a command…")}
+              value={query}
+              onChange={(e) => {
+                search(e.target.value);
+                highlight(0);
               }}
-            >
-              {tr(label)}
-              <kbd>
-                {pages.includes(label as Page) ? keys[label as Page] : ""}
-              </kbd>
-            </button>
-          ))}
-          {!matches.length && <p>{tr("No commands found.")}</p>}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  matches[index]?.[1]();
+                  palette.current?.close();
+                }
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  highlight(
+                    (index + (e.key === "ArrowDown" ? 1 : -1) + matches.length) %
+                      (matches.length || 1),
+                  );
+                }
+              }}
+            />
+          </div>
+          <div className="palette-list">
+            {matches.map(([label, action], i) => (
+              <button
+                key={label}
+                aria-pressed={i === index}
+                onClick={() => {
+                  action();
+                  palette.current?.close();
+                }}
+              >
+                {tr(label)}
+                <kbd>
+                  {pages.includes(label as Page) ? keys[label as Page] : ""}
+                </kbd>
+              </button>
+            ))}
+            {!matches.length && <p>{tr("No commands found.")}</p>}
+          </div>
         </div>
       </dialog>
     </div>
