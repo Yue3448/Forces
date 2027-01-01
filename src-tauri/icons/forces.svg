@@ -1,4 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="38" fill="#38294f"/>
-  <path d="M32 39 57 64 32 89 M68 89 H98" fill="none" stroke="#c4a7e7" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="forces-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#19181e"/>
+      <stop offset="100%" stop-color="#1e1c24"/>
+    </linearGradient>
+    <linearGradient id="forces-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6c177"/>
+      <stop offset="100%" stop-color="#d99b52"/>
+    </linearGradient>
+    <linearGradient id="forces-iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c4a7e7"/>
+      <stop offset="100%" stop-color="#9570c7"/>
+    </linearGradient>
+    <linearGradient id="forces-rose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fa8ca7"/>
+      <stop offset="100%" stop-color="#d46282"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="30" fill="url(#forces-bg)" stroke="#302d38" stroke-width="4"/>
+  <rect x="21" y="46" width="22" height="56" rx="6" fill="url(#forces-gold)"/>
+  <rect x="53" y="26" width="22" height="76" rx="6" fill="url(#forces-iris)"/>
+  <rect x="85" y="60" width="22" height="42" rx="6" fill="url(#forces-rose)"/>
 </svg>
