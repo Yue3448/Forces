@@ -14,6 +14,7 @@ fn main() {
         "synchronize",
         "clear_catalog",
         "helper",
+        "run_suite",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest)).unwrap();
 }

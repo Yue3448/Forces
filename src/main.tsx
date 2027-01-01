@@ -203,6 +203,7 @@ function Desktop({
         e.mark ||
         e.draft ||
         e.notes ||
+        e.localCases?.length ||
         e.expected ||
         e.actual ||
         e.input,
@@ -245,6 +246,7 @@ function Desktop({
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (
+        (e.target as HTMLElement).closest(".editor-tools dialog") ||
         palette.current?.open ||
         confirmClear.current?.open ||
         e.defaultPrevented ||
@@ -276,9 +278,24 @@ function Desktop({
       } else if (key === keys.Save && page === "Workspace" && selected) {
         e.preventDefault();
         if (!e.repeat) document.getElementById("saveDraft")?.click();
+      } else if (
+        page === "Workspace" &&
+        selected &&
+        key &&
+        (key === keys["Run selected"] || key === keys["Run all"]) &&
+        !document.querySelector("dialog[open], [role=dialog]")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat)
+          document
+            .getElementById(key === keys["Run all"] ? "runAll" : "runSelected")
+            ?.click();
       } else if (e.key === "Escape") {
         if (
-          document.querySelector(".cm-tooltip-autocomplete, .cm-search-panel")
+          document.querySelector(
+            ".cm-tooltip-autocomplete, .cm-goto-line, .cm-panel-lint, .cm-search-panel, .code-picker-menu",
+          )
         )
           return;
         setFocus(false);

@@ -1,18 +1,18 @@
+import {
+  defaultRuntimeFor,
+  languageMeta,
+  resolveCodeLanguage,
+  resolveRuntime,
+} from "./code-language";
+import { CodeLanguagePicker, RuntimePicker } from "./code-language-picker";
+import { TestPanel } from "./test-panel";
 import { ScaleControl } from "./scaling";
 import { useInterfaceText } from "./i18n";
 import { lazy, Suspense, useRef } from "react";
 const Editor = lazy(() => import("./editor"));
-import {
-  events,
-  helper,
-  tools,
-  type Preferences,
-  type Change,
-  type Language,
-} from "./integrations";
+import { events, helper, type Preferences, type Change } from "./integrations";
 import { useState, useEffect } from "react";
 import {
-  Play,
   Check,
   WrapText,
   TextSelect,
@@ -69,8 +69,15 @@ export function Workspace({
   const tr = useInterfaceText();
   const p = e.problem;
   const selectAll = useRef<() => void>(() => {});
+  const goTo = useRef<(line: number, draft: string) => void>(() => {});
   const openFind = useRef<() => void>(() => {});
   const language = e.language ?? (e.draft ? "Python" : prefs.language);
+  const selectedLang = resolveCodeLanguage(e.targetLanguage, language);
+  const runtimeProfile = resolveRuntime(
+    selectedLang.id,
+    e.runtime,
+    prefs.target,
+  );
   const file = Array.from(scope + keyOf(p))
     .reduce(
       (h, c) =>
@@ -89,73 +96,53 @@ export function Workspace({
   const item = library.selected
     ? library.versions[library.selected]
     : undefined;
-  const [choice, chooseTest] = useState(0);
+  const [revision, newSamples] = useState(0);
   const [reviewed, setReviewed] = useState<Sample[]>([]);
   const testPanel = useRef<HTMLDetailsElement>(null);
   const samples = [...reviewed, ...(item?.batch ? item.tests : [])];
-  const sample = samples[choice];
-  const input = sample?.input ?? e.input;
-  const expected = sample?.output ?? e.expected;
   function update(library: Library) {
-    chooseTest(0);
+    newSamples((value) => value + 1);
     setReviewed([]);
     return storeLibrary(library);
   }
-  const [running, run] = useState(false);
-  const [result, display] = useState<{
-    status: string;
-    output: string;
-    error: string;
-    source?: string;
-    input?: string;
-    language: Language;
-  }>();
+  const [found, reportFound] = useState<Record<string, string> | null>(null);
+  const { python, pypy, compiler, java } = prefs;
+  useEffect(() => {
+    let live = true;
+    helper<Record<string, string>>("runner", {
+      action: "discover",
+      python,
+      pypy,
+      compiler,
+      java,
+    })
+      .then((value) => {
+        if (live) reportFound(value);
+      })
+      .catch(() => {
+        if (live) reportFound({});
+      });
+    return () => {
+      live = false;
+    };
+  }, [python, pypy, compiler, java]);
   const [saved, mark] = useState(false);
   function persist(text: string, explicit: boolean) {
     if (!explicit) events.emit("modified", info);
-    const ok = save(p, { draft: text, language });
+    const ok = save(p, {
+      draft: text,
+      language,
+      targetLanguage: selectedLang.id,
+      runtime: runtimeProfile.id,
+    });
     if (ok) events.emit("saved", { ...info, explicit });
     mark(explicit && ok);
-  }
-  async function execute() {
-    run(true);
-    const snapshot = { language, source: e.draft, input };
-    try {
-      const r = await helper<{ status: string; output: string; error: string }>(
-        "runner",
-        {
-          action: "run",
-          ...tools(prefs),
-          target: prefs.target,
-          warnings: prefs.warnings,
-          seconds: prefs.seconds,
-          language,
-          source: e.draft ?? "",
-          input: input ?? "",
-        },
-      );
-      events.emit("tested", { ...info, status: r.status });
-      display({ ...snapshot, ...r });
-    } catch {
-      display({
-        ...snapshot,
-        status: "Run unavailable",
-        error:
-          "Check systemd, bubblewrap, language paths and the 64 KiB source + input limit.",
-        output: "",
-      });
-    } finally {
-      run(false);
-    }
   }
   const [tab, select] = useState("Statement");
   const history = data.submissions.filter(
     (r) => keyOf(r.submission.problem) === keyOf(p),
   );
-  function field(
-    name: "notes" | "expected" | "actual" | "input",
-    label: string,
-  ) {
+  function field(name: "notes", label: string) {
     return (
       <textarea
         aria-label={tr(label)}
@@ -257,7 +244,7 @@ export function Workspace({
                   scope={scope}
                   onTransferTests={(cases) => {
                     setReviewed(cases);
-                    chooseTest(0);
+                    newSamples((value) => value + 1);
                     if (testPanel.current) testPanel.current.open = true;
                   }}
                   problem={p}
@@ -294,17 +281,32 @@ export function Workspace({
         )}
         <section className="editor">
           <div className="row">
-            <select
-              aria-label={tr("Draft language")}
-              value={language}
-              onChange={(ev) => {
+            <CodeLanguagePicker
+              value={selectedLang.id}
+              onChange={(nextLanguageId) => {
+                const nextMeta = languageMeta(nextLanguageId);
                 mark(false);
-                save(p, { language: ev.target.value as Language });
+                save(p, {
+                  ...(nextMeta.localLanguage
+                    ? { language: nextMeta.localLanguage }
+                    : {}),
+                  targetLanguage: nextLanguageId,
+                  runtime: defaultRuntimeFor(nextLanguageId, prefs.target),
+                });
               }}
-            >
-              <option value="Python">Python · .py</option>
-              <option value="Kotlin">Kotlin · .kt</option>
-            </select>
+            />
+            <RuntimePicker
+              languageId={selectedLang.id}
+              value={runtimeProfile.id}
+              found={found}
+              onChange={(nextRuntime) => {
+                mark(false);
+                save(p, {
+                  targetLanguage: selectedLang.id,
+                  runtime: nextRuntime,
+                });
+              }}
+            />
             <button
               id="saveDraft"
               aria-label={tr(saved ? "Saved" : "Save")}
@@ -346,6 +348,7 @@ export function Workspace({
           <Suspense fallback={<p>{tr("Loading editor…")}</p>}>
             <Editor
               selectAll={selectAll}
+              goTo={goTo}
               openFind={openFind}
               info={info}
               prefs={prefs}
@@ -360,91 +363,18 @@ export function Workspace({
               )}
             </p>
           )}
-          <details ref={testPanel}>
-            <summary>
-              {tr("Local test")}{" "}
-              {sample
-                ? tr("· Sample {number}", { number: choice + 1 })
-                : e.expected && e.actual
-                  ? e.expected === e.actual
-                    ? tr("· Pasted match")
-                    : tr("· Pasted mismatch")
-                  : ""}
-            </summary>
-            {samples.length > 0 && (
-              <select
-                aria-label={tr("Test case")}
-                value={choice}
-                onChange={(ev) => chooseTest(Number(ev.target.value))}
-              >
-                {samples.map((_, i) => (
-                  <option value={i} key={i}>
-                    {tr("Sample")} {i + 1}
-                  </option>
-                ))}
-                <option value={-1}>{tr("Personal test")}</option>
-              </select>
-            )}
-            {sample ? (
-              <div className="outputs">
-                <textarea
-                  readOnly
-                  aria-label={tr("Sample input")}
-                  value={sample.input}
-                />
-                <textarea
-                  readOnly
-                  aria-label={tr("Sample expected output")}
-                  value={sample.output}
-                />
-              </div>
-            ) : (
-              <div className="outputs">
-                {field("input", "Standard input")}
-                {field("expected", "Expected output")}
-                {field("actual", "Pasted output")}
-              </div>
-            )}
-            <div className="row">
-              <button
-                className="primary"
-                disabled={running || !e.draft}
-                onClick={execute}
-              >
-                <Play />
-                {tr(running ? "Running…" : "Run locally")}
-              </button>
-              <small>
-                {tr("Own code only · Exact comparison ·")} {prefs.seconds}
-                {tr("s")}
-              </small>
-            </div>
-            {!running && result && (
-              <div role="status">
-                <b>{tr(result.status)}</b>{" "}
-                {result.source !== e.draft ||
-                result.input !== input ||
-                result.language !== language
-                  ? tr("· Previous draft or input")
-                  : result.status === "exit 0" && expected !== undefined
-                    ? expected === result.output
-                      ? tr("· Local match")
-                      : tr("· Local mismatch")
-                    : ""}
-                <pre>{result.output}</pre>
-                <pre className="stderr">
-                  {result.status === "Run unavailable"
-                    ? tr(result.error)
-                    : result.error}
-                </pre>
-              </div>
-            )}
-          </details>
+          <TestPanel
+            key={JSON.stringify([scope, id])}
+            panel={testPanel}
+            entry={e}
+            runtime={runtimeProfile}
+            save={(patch) => save(p, patch)}
+            {...{ info, prefs, goTo, samples, revision }}
+          />
           <div className="line">
             <small>
               {tr("Submit manually on Codeforces · choose")}{" "}
-              {language === "Python" ? "Python 3" : "Kotlin"}{" "}
-              {tr("· History is unlinked")}
+              {runtimeProfile.cfLabel} {tr("· History is unlinked")}
             </small>
             {history[0] && (
               <button

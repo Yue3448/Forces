@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <circle cx="12" cy="12" r="8.4" fill="#2A2624" stroke="#E45C2B" stroke-width="2" stroke-dasharray="2.4 1.6"/>
+  <circle cx="12" cy="12" r="6.8" fill="none" stroke="#F4EFEA" stroke-width="1.1"/>
+  <text x="12" y="15.4" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="10.2" font-weight="800">R</text>
+</svg>

@@ -1,0 +1,130 @@
+.editor .test-panel {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.test-panel > summary small {
+  float: right;
+  color: var(--muted);
+  font-weight: 400;
+}
+.test-panel .case-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.test-panel .case-actions input:not([type="checkbox"]) {
+  min-width: 90px;
+  flex: 1;
+  padding: 6px 8px;
+}
+.case-actions label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.case-list {
+  max-height: 140px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 10px 0 6px;
+  gap: 2px;
+}
+.split .case-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 64px;
+  gap: 8px;
+  text-align: left;
+  padding: 5px 8px;
+  background: var(--base);
+}
+.split .case-list button:is([aria-pressed="true"], :hover) {
+  background: var(--hover);
+  color: var(--accent);
+}
+.case-list button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.case-list button span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.case-list button small {
+  text-align: right;
+}
+.case-list [data-tone="idle"] {
+  color: var(--muted);
+}
+.case-list [data-tone="ok"] {
+  color: var(--green);
+}
+.case-list [data-tone="bad"],
+.test-panel [role="alert"] {
+  color: var(--red);
+}
+.case-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.split .test-panel textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  min-height: 64px;
+  resize: vertical;
+  font: 13px/1.5 monospace;
+}
+.test-panel .case-result,
+.test-panel .case-build {
+  font-size: 13px;
+  padding: 8px 10px;
+  background: var(--base);
+  border-radius: var(--sm);
+  margin: 8px 0;
+}
+.case-result > .case-actions {
+  margin-top: 0;
+}
+.case-result pre,
+.case-build pre {
+  margin: 4px 0;
+  font: 13px/1.5 monospace;
+}
+.case-pair pre {
+  color: var(--text);
+  background: var(--rail);
+  padding: 6px;
+  border-radius: var(--sm);
+}
+.case-diff mark {
+  background: var(--gold);
+  color: var(--base);
+  border-radius: 2px;
+}
+.editor .test-panel .case-paste {
+  padding: 2px 0;
+}
+.test-panel .case-actions strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.case-diff pre {
+  position: relative;
+}
+.case-diff mark {
+  padding: 0 2px;
+}
+.case-diff .case-actions {
+  justify-content: space-between;
+}
+.case-list button {
+  min-width: 0;
+}

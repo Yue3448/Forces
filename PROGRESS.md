@@ -1,5 +1,28 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Local test suites · 2027-01-01
+
+Added [bounded test suites](docs/tasks/002-test-runner.md) with live results, cancellation, retry, personal case storage and explicit comparison modes. [D005](docs/DECISIONS.md#d005--one-isolated-test-suite-per-explicit-run) records the isolation and result policy. The [runtime picker](docs/tasks/003-language-selector.md) restricts execution to supported local profiles.
+
+**Checks.** Passed 91 frontend tests, lint, formatting, TypeScript, Vite, Clippy, 25 offline Rust tests plus one host cancellation test, 13 Python tests and the optimized Tauri build. Verified three synthetic Python cases in the desktop app under Xvfb with English and Russian UI. Live API and Kotlin host tests stayed off. PyPy and Kotlin suite handling used fixtures. No installation or release.
+
+## Phase 5 · Editor navigation and feedback · 2027-01-01
+
+Implemented [editor improvements](docs/tasks/001-editor.md) based on the [workflow study](docs/research/EDITOR_AND_TESTS.md). Added CodeMirror search and lint packages, explicit Python and Kotlin snippets, Python syntax hints, traceback navigation and bounded Replace all. Existing completion acceptance rules remain unchanged.
+
+**Checks.** All 82 frontend tests, lint, formatting, TypeScript and production build passed. System WebKitGTK was missing. Rebuilt Tauri with --no-bundle using the existing extracted work/sys libraries. Tested the editor in isolation with synthetic input in Chromium and WebKitGTK on Xvfb. No full desktop walkthrough, installation, package publication or live Codeforces check.
+
+## Phase 5 · Language icons and compiler/interpreter picker · 2027-01-01
+
+Replaced the Workspace draft language native `<select>` with a custom scrollable picker displaying bundled SVG logos for 17 Codeforces languages (Python, C++, C, Kotlin, Java, C#, Rust, Go, JavaScript, Ruby, PHP, Haskell, OCaml, Pascal, Scala, D, Perl) and reused it in `Settings → Languages` restricted to local languages (`Python`, `Kotlin`). Added an adjacent Codeforces-style compiler/interpreter dropdown with **icons only on programming languages** (no logo icons on compiler/interpreter rows or trigger). See [003 · Language selector](docs/tasks/003-language-selector.md).
+
+- Added 17 language SVGs under `src/assets/languages/` (removed `pypy.svg`), expanded `src/code-language.ts` and `src/code-language-picker.tsx`, added scrollable max-height styling and Russian translations, and added `.code-picker-menu` to the Focus Mode `Escape` guard in `src/main.tsx`.
+- Persisted `targetLanguage` and `runtime` per draft in `Entry` while keeping `Entry.language` strictly `"Python" | "Kotlin"` for editor, runner and WakaTime compatibility. Extended `src-tauri/runner.py` read-only discovery with `pypy` (`pypy3`) using existing `ROOTS` and rejected missing `pypy3` without falling back to CPython.
+
+**Checks.** Passed Prettier check and ESLint on touched picker/workspace/settings/state/style/translation files, 9/9 Vitest tests in `src/code-language-picker.test.tsx` (including zero `<img>` checks inside `RuntimePicker`), and visual inspection of all 17 rendered SVGs. `tsc --noEmit` showed 0 errors in picker files and 2 external errors for `./test-panel` from concurrent work left untouched.
+
+**Limits.** Full `vite build`, Tauri rebuild and reinstall were paused for this expanded update because `src/workspace.tsx` references `./test-panel` from concurrent work in progress. Local execution remains Python 3 / PyPy 3 / Kotlin JVM only (no `/opt/pypy3` root). `TestPanel` should guard `!runtime.localRunnable` once merged.
+
 ## Shared agent context · 2027-01-01
 
 Moved [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md) into docs. Added [shared handoff rules](AGENTS.md), the [Antigravity entry point](GEMINI.md), a [decision log](docs/DECISIONS.md) and task records for the [editor](docs/tasks/001-editor.md) and [local runner](docs/tasks/002-test-runner.md). The records include the focused checks and remaining desktop and sandbox verification. Application behavior is unchanged.

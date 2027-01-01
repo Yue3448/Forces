@@ -4,7 +4,9 @@ Phase 0 is complete. [Phase 1 results](research/POC_RESULTS.md) leave the primar
 
 ## Current work
 
-See [decisions](DECISIONS.md), [001 · Editor](tasks/001-editor.md) and [002 · Test runner](tasks/002-test-runner.md) for the Phase 5 implementation and remaining checks. The Monaco experiments below describe the original plan. The bundled editor uses CodeMirror 6.
+See [decisions](DECISIONS.md), [001 · Editor](tasks/001-editor.md), [002 · Test runner](tasks/002-test-runner.md) and [003 · Language selector](tasks/003-language-selector.md) for the Phase 5 implementation and remaining checks. The Monaco experiments below describe the original plan. The bundled editor uses CodeMirror 6.
+
+[Editor and local test research](research/EDITOR_AND_TESTS.md) covers the implemented editor navigation, Python syntax hints, manual templates and bounded replacement. Local test suites, comparison modes and cancellation are implemented. Broader sandbox checks, Ruff and language servers remain open.
 
 ## Remaining Phase 1 gates
 

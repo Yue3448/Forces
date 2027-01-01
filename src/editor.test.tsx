@@ -40,7 +40,17 @@ import {
   createThemeExtension,
   shouldSkipAutoClose,
 } from "./editor-extensions";
-import { findMatches } from "./editor-search";
+import { findMatches, searchExtension, setSearchState } from "./editor-search";
+import {
+  insertTemplate,
+  editorNavigation,
+  jumpToLine,
+  syntaxIssues,
+  pythonHints,
+} from "./editor-tools";
+import { Traceback } from "./traceback";
+import { forceLinting, diagnosticCount } from "@codemirror/lint";
+import { undo } from "@codemirror/commands";
 import { SnippetManager } from "./editor-snippets";
 import Editor from "./editor";
 import { defaults } from "./integrations";
@@ -111,6 +121,9 @@ describe("editor config and snippets", () => {
       activeSnippets("Python", custom, ["py-ri"]).map((s) => s.prefix),
     ).not.toContain("ri");
     expect(activeSnippets("Kotlin", custom, []).map((s) => s.prefix)).toEqual([
+      "main",
+      "ri",
+      "tloop",
       "ktmain",
     ]);
   });
@@ -127,7 +140,7 @@ describe("editor config and snippets", () => {
   });
 
   it("keeps built-in snippets minimal without algorithm templates", () => {
-    expect(builtinSnippets.map((s) => s.prefix)).toEqual([
+    expect(activeSnippets("Python", [], []).map((s) => s.prefix)).toEqual([
       "main",
       "ri",
       "rli",
@@ -975,6 +988,135 @@ describe("non-intrusive autocompletion behavior", () => {
       expect(view.state.doc.toString()).toBe("`");
     } finally {
       destroy();
+    }
+  });
+});
+
+describe("workspace editor tools", () => {
+  it.each([1999, 2000, 2001, 20001])(
+    "never partially replaces %i matches",
+    (count) => {
+      ensureRangeRects();
+      const doc = "x".repeat(count);
+      const view = new EditorView({
+        doc,
+        extensions: [history(), searchExtension((s) => s)],
+      });
+      try {
+        view.dispatch({
+          effects: setSearchState.of({
+            open: true,
+            showReplace: true,
+            query: "x",
+            replacement: "y",
+          }),
+        });
+        const button = view.dom.querySelectorAll<HTMLButtonElement>(
+          ".cm-search-row button",
+        );
+        const replace = Array.from(button).find(
+          (b) => b.textContent === "Replace all",
+        )!;
+        expect(replace.disabled).toBe(count > 20000);
+        replace.click();
+        expect(view.state.doc.toString()).toBe(
+          count > 20000 ? doc : "y".repeat(count),
+        );
+        if (count <= 20000) {
+          expect(undo(view)).toBe(true);
+          expect(view.state.doc.toString()).toBe(doc);
+        }
+      } finally {
+        view.destroy();
+      }
+    },
+  );
+  it("uses configured indentation and restores the draft with one undo", () => {
+    const { view, destroy } = createTestView("  ", "Python", { tabs: 2 });
+    try {
+      view.dispatch({ selection: { anchor: 2 } });
+      insertTemplate(
+        view,
+        builtinSnippets.find((s) => s.id === "py-tloop")!,
+      );
+      expect(view.state.doc.toString()).toBe(
+        "  t = int(input())\n  for _ in range(t):\n    ",
+      );
+      expect(undo(view)).toBe(true);
+      expect(view.state.doc.toString()).toBe("  ");
+    } finally {
+      destroy();
+    }
+  });
+  it("opens Go to line on a Cyrillic layout and ignores invalid traceback positions", async () => {
+    ensureRangeRects();
+    const view = new EditorView({
+      doc: "a\nb\nc",
+      extensions: editorNavigation(),
+      parent: document.body,
+    });
+    try {
+      view.contentDOM.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "п",
+          code: "KeyG",
+          ctrlKey: true,
+          cancelable: true,
+          bubbles: true,
+        }),
+      );
+      const field = view.dom.querySelector<HTMLInputElement>(
+        ".cm-goto-line input",
+      )!;
+      field.value = "2";
+      field.form!.dispatchEvent(new Event("submit", { cancelable: true }));
+      await vi.waitFor(() => expect(view.state.selection.main.head).toBe(2));
+      jumpToLine(view, 3);
+      jumpToLine(view, 4);
+      expect(view.state.selection.main.head).toBe(4);
+    } finally {
+      view.destroy();
+    }
+  });
+  it("only links bounded Python frames in the virtual draft", () => {
+    const html = renderToStaticMarkup(
+      <Traceback
+        text={
+          '  File "/tmp/main.py", line 2, in <module>\n  File "/tmp/main.py", line 99\n  File "/other/main.py", line 1\n  File "main.py", line 1\x1b'
+        }
+        draft={"one\ntwo"}
+        jump={() => {}}
+      />,
+    );
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toContain("&lt;module&gt;");
+  });
+  it("drops Python syntax warnings when switching to Kotlin", async () => {
+    ensureRangeRects();
+    const lang = new Compartment();
+    const view = new EditorView({
+      doc: "if True print(1)",
+      extensions: [
+        lang.of([
+          createLanguageExtension("Python"),
+          pythonHints("Check syntax"),
+        ]),
+      ],
+    });
+    try {
+      expect(syntaxIssues(view.state, "Check syntax").length).toBeGreaterThan(
+        0,
+      );
+      forceLinting(view);
+      await vi.waitFor(() =>
+        expect(diagnosticCount(view.state)).toBeGreaterThan(0),
+      );
+      view.dispatch({
+        effects: lang.reconfigure(createLanguageExtension("Kotlin")),
+      });
+      expect(diagnosticCount(view.state)).toBe(0);
+    } finally {
+      view.destroy();
     }
   });
 });

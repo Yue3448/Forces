@@ -10,8 +10,12 @@ export type Entry = {
   mark?: string;
   notes?: string;
   draft?: string;
+  localCases?: import("./local-tests").LocalCase[];
+  comparison?: import("./local-tests").Mode;
   input?: string;
   language?: import("./integrations").Language;
+  targetLanguage?: import("./code-language").CodeLanguageId;
+  runtime?: import("./code-language").RuntimeProfileId;
   expected?: string;
   actual?: string;
 };

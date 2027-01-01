@@ -112,6 +112,36 @@ export const builtinSnippets: readonly SnippetEntry[] = [
     enabled: true,
     builtin: true,
   },
+  {
+    id: "kt-main",
+    prefix: "main",
+    label: "main",
+    detail: "Main function",
+    language: "Kotlin",
+    body: "fun main() {\n    ${}\n}",
+    enabled: true,
+    builtin: true,
+  },
+  {
+    id: "kt-ri",
+    prefix: "ri",
+    label: "ri",
+    detail: "Read integer",
+    language: "Kotlin",
+    body: "val ${n} = readln().toInt()",
+    enabled: true,
+    builtin: true,
+  },
+  {
+    id: "kt-tloop",
+    prefix: "tloop",
+    label: "tloop",
+    detail: "Test case loop",
+    language: "Kotlin",
+    body: "repeat(readln().toInt()) {\n    ${}\n}",
+    enabled: true,
+    builtin: true,
+  },
 ];
 
 export const editorExtraDefaults = {

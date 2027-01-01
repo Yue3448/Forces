@@ -63,10 +63,11 @@
 | **Public tracking** | Track any current Codeforces handle without login. Cache-first startup checks the latest 20 public submissions; manual refresh scans the full history for verdict changes and rejudges. |
 | **Catalog & analytics** | Cached problemset with search, rating/tag filters, keyboard navigation, activity heatmap, rolling solves, verdict breakdown and difficulty charts. |
 | **CodeMirror 6 editor** | Rosé Pine syntax & rainbow brackets, bracket matching, indentation guides, code folding, Find & Replace (`Ctrl+F` / `Ctrl+H`), layout-safe `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` (EN & RU), and `Tab` / `Shift+Tab` indentation with `Escape`-then-`Tab` accessibility. |
-| **Non-intrusive completion** | Lightweight identifier-only suggestions for keywords, built-ins and local symbols after 2+ characters (300 ms delay) or `Ctrl+Space`. Accept with `Tab` or click only — `Enter`, `Space` and punctuation never accept completions. No snippet expansion, no ghost text, no AI completion. Pair completion exclusively for `()`, `[]`, `{}`, `''`, `""`. |
+| **Editor tools** | Select a word to highlight matches. Use the bar below the draft for line navigation, manual Python and Kotlin snippets and Python syntax hints. Click a recognized `main.py` traceback frame to jump to the line in an unchanged draft. |
+| **Non-intrusive completion** | Lightweight identifier-only suggestions for keywords, built-ins and local symbols after 2+ characters (300 ms delay) or `Ctrl+Space`. Accept with `Tab` or click only — `Enter`, `Space` and punctuation never accept completions. No automatic snippet expansion, no ghost text, no AI completion. Pair completion exclusively for `()`, `[]`, `{}`, `''`, `""`. |
 | **Collapsible sidebar** | Smooth 180 ms toggle between expanded (212 px, icons + labels) and collapsed (56 px, centered icons + tooltips) via the sidebar button or `Ctrl+B`. State persists across restarts without losing editor contents, cursor or undo history. |
 | **Local statements** | Paste from clipboard (HTML preferred, plain text supported) with editable Markdown, local [KaTeX](https://katex.org/) math rendering, contextual math review, clipboard diagnostics, UTF-8 HTML file import, and 60-second [Competitive Companion](https://github.com/jmerle/competitive-companion) reception on port `27127`. |
-| **Sandboxed local tests** | Optional bounded Python 3 and Kotlin execution via systemd user services, cgroup v2 and bubblewrap. Exact comparison stays clearly separate from official Codeforces verdicts. |
+| **Sandboxed local tests** | Optional bounded Python 3 and Kotlin execution via systemd user services, cgroup v2 and bubblewrap. Run one case or a suite, inspect differences and retry failed cases. Local results are independent of official Codeforces verdicts. |
 | **Personalization** | Dark/light themes, Iris/Ocean/Mint accents, English & Russian interface, independent UI/statement/editor scaling, Notebook (bookmarks, revision marks, notes) and opt-in WakaTime activity tracking. |
 
 ---
@@ -98,6 +99,8 @@ Look for `OK` next to the downloaded file. Close Forces before upgrading. If you
 | `Ctrl+B` | Collapse / expand left navigation sidebar |
 | `Alt+1` – `Alt+7` | Switch destination (Home, Problemset, Workspace, Submissions, Analytics, Notebook, Settings) |
 | `Ctrl+Shift+F` | Toggle Focus Mode in Workspace |
+| `Alt+R` / `Alt+Shift+R` | Run the selected local case / all cases in Workspace |
+| `Ctrl+G` | Go to a line in the editor |
 | `Ctrl+S` | Explicitly save current draft |
 | `/` | Focus catalog search (outside text inputs) |
 | `Tab` / `Shift+Tab` | Accept active completion or indent / outdent (in editor) |
@@ -156,7 +159,11 @@ Other local import options live under **Files and Competitive Companion**:
 
 Open **Settings** with `Alt+7`. Configure startup destination, catalog sync, theme/accent/scaling, editor preferences, tool paths and shortcuts. Clearing the catalog keeps profiles, history, cooldowns and drafts.
 
-Choose **Python** or **Kotlin** in **Workspace**. Changing language keeps the same draft. `Ctrl+S` explicitly saves alongside automatic local writes. Expand **Local test**, enter standard input and optional expected text, then use **Run locally** for your own code. Comparison includes trailing newlines. A local match has no official standing.
+In **Workspace → Local tests**, run your own code with Python 3, PyPy 3 or Kotlin when installed. Other submission targets have no local runner. Changing the language keeps your draft. Select a read-only sample, duplicate it or add a named personal case. Personal cases are stored with the draft. Turn on **Check output** with an empty field to expect empty output. With checking off you can inspect stdout without a match result.
+
+Use **Run selected** (`Alt+R`) or **Run all** (`Alt+Shift+R`, up to 20 cases). **Stop** interrupts the active stage and skips pending cases. **Retry failed** uses the current draft on previously failed cases. Results stay in memory while this workspace is open. Changing the draft or inputs marks old results outdated. After changing only the expectation or comparison mode, use **Compare again** to reuse existing stdout.
+
+**Exact** counts every character. **Lines** treats CRLF as LF and ignores one final newline. **Tokens** compares whitespace-separated strings. The first difference is highlighted in the comparison text. Times include local sandbox overhead. Only Codeforces issues official verdicts.
 
 Optional helpers require `/usr/bin/python3` (3.10+). Execution also requires systemd user services, cgroup v2 with CPU, memory and task controllers, and bubblewrap with user namespaces. Kotlin additionally needs a system Kotlin compiler and compatible Java runtime. Leave paths blank for `/usr/bin` discovery. Unsupported configurations fail closed. See [integration details, sandbox limits and event reference](docs/PHASE5.md).
 

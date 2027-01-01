@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="pyBlue" x1="2.5" y1="2.5" x2="15.5" y2="15.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#387EB8"/>
+      <stop offset="1" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="pyYellow" x1="8.5" y1="8.5" x2="21.5" y2="21.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE052"/>
+      <stop offset="1" stop-color="#FFC331"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#pyBlue)" d="M11.9 2C7.4 2 7.1 3.9 7.1 3.9l.01 2.4h4.9v.75H5.3C3.3 7.05 2 8.7 2 11.9c0 3.2 1.25 4.85 3.1 4.85H6.8v-2.2c0-1.9 1.55-3.3 3.45-3.3h4.55c1.3 0 2.3-1.05 2.3-2.35V4.45C17.1 3 15.65 2 11.9 2Zm-2.55 1.55a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7Z"/>
+  <path fill="url(#pyYellow)" transform="rotate(180 12 12)" d="M11.9 2C7.4 2 7.1 3.9 7.1 3.9l.01 2.4h4.9v.75H5.3C3.3 7.05 2 8.7 2 11.9c0 3.2 1.25 4.85 3.1 4.85H6.8v-2.2c0-1.9 1.55-3.3 3.45-3.3h4.55c1.3 0 2.3-1.05 2.3-2.35V4.45C17.1 3 15.65 2 11.9 2Zm-2.55 1.55a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7Z"/>
+</svg>

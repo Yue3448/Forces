@@ -45,12 +45,19 @@ export interface SearchMatch {
   to: number;
 }
 
+const highlightLimit = 2000;
+const editLimit = 20000;
+function exceedsLimit(count: number, replacement: string) {
+  return count > editLimit || count * replacement.length > 2_000_000;
+}
+
 export function findMatches(
   docText: string,
   query: string,
   caseSensitive: boolean,
   regex: boolean,
-): { matches: SearchMatch[]; error?: string } {
+  limit = highlightLimit,
+): { overflow?: boolean; matches: SearchMatch[]; error?: string } {
   if (!query) return { matches: [] };
   const matches: SearchMatch[] = [];
   const flags = caseSensitive ? "g" : "gi";
@@ -65,8 +72,8 @@ export function findMatches(
         re.lastIndex++;
         continue;
       }
+      if (matches.length === limit) return { matches, overflow: true };
       matches.push({ from: m.index, to: m.index + m[0].length });
-      if (matches.length >= 2000) break;
     }
     return { matches };
   } catch (err) {
@@ -127,6 +134,7 @@ function moveMatch(view: EditorView, dir: 1 | -1): boolean {
     s.query,
     s.caseSensitive,
     s.regex,
+    editLimit,
   );
   if (!matches.length) return false;
   const sel = view.state.selection.main;
@@ -156,6 +164,7 @@ function replaceCurrent(view: EditorView): boolean {
     s.query,
     s.caseSensitive,
     s.regex,
+    editLimit,
   );
   if (!matches.length) return false;
   const sel = view.state.selection.main;
@@ -173,13 +182,19 @@ function replaceCurrent(view: EditorView): boolean {
 function replaceAll(view: EditorView): boolean {
   const s = view.state.field(searchStateField);
   if (!s.query) return false;
-  const { matches } = findMatches(
+  const { matches, overflow } = findMatches(
     view.state.doc.toString(),
     s.query,
     s.caseSensitive,
     s.regex,
+    editLimit,
   );
-  if (!matches.length) return false;
+  if (
+    overflow ||
+    exceedsLimit(matches.length, s.replacement) ||
+    !matches.length
+  )
+    return false;
   view.dispatch({
     changes: matches.map((m) => ({
       from: m.from,
@@ -316,24 +331,30 @@ function createSearchPanel(
     regexBtn.setAttribute("aria-pressed", String(s.regex));
     toggleRepBtn.setAttribute("aria-pressed", String(s.showReplace));
     replaceRow.hidden = !s.showReplace;
+    repAllBtn.disabled = true;
     if (!s.query) {
       count.textContent = "";
       count.classList.remove("cm-search-error");
       return;
     }
-    const { matches, error } = findMatches(
+    const { matches, error, overflow } = findMatches(
       view.state.doc.toString(),
       s.query,
       s.caseSensitive,
       s.regex,
+      editLimit,
     );
     if (error) {
       count.textContent = tr("Invalid regex");
+      count.classList.add("cm-search-error");
+    } else if (overflow || exceedsLimit(matches.length, s.replacement)) {
+      count.textContent = tr("Too many changes. Narrow your search.");
       count.classList.add("cm-search-error");
     } else if (!matches.length) {
       count.textContent = tr("No matches");
       count.classList.remove("cm-search-error");
     } else {
+      repAllBtn.disabled = false;
       const sel = view.state.selection.main;
       const idx = matches.findIndex(
         (m) => m.from === sel.from && m.to === sel.to,

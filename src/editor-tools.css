@@ -1,0 +1,67 @@
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: -5px 0;
+}
+.editor-tools > button {
+  color: var(--muted);
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.editor-tools > button:last-of-type {
+  margin-left: auto;
+}
+.editor-tools > button[data-issues="true"] {
+  color: var(--gold);
+}
+.editor-tools form {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.editor-tools form .row {
+  justify-content: flex-end;
+}
+.editor-tools form pre {
+  background: var(--base);
+  border-radius: var(--sm);
+  padding: 12px;
+  max-height: 28vh;
+  overflow: auto;
+  margin: 0;
+}
+.code .cm-selectionMatch {
+  background: color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.code .cm-panel.cm-goto-line,
+.code .cm-panel.cm-panel-lint {
+  color: var(--text);
+  background: var(--panel);
+  padding: 6px;
+}
+.code .cm-goto-line input {
+  width: 7em;
+  margin: 0 8px;
+}
+.code .cm-panel-lint [aria-selected="true"] {
+  background: var(--hover);
+}
+.split .trace-line {
+  color: var(--accent);
+  text-decoration: underline;
+  white-space: pre-wrap;
+  font: inherit;
+  padding: 0;
+  display: inline;
+  text-align: left;
+}
+.split .editor-tools select[size] {
+  background-image: none;
+  padding: 4px;
+}
+.editor-tools option {
+  padding: 5px 8px;
+}

@@ -1,3 +1,5 @@
+import { codeLanguageIdFromLocal, localCodeLanguages } from "./code-language";
+import { CodeLanguagePicker } from "./code-language-picker";
 import { ScalingSettings, ScaleControl } from "./scaling";
 import { SnippetManager } from "./editor-snippets";
 import { editorResetDefaults, languageProviders } from "./editor-config";
@@ -69,7 +71,7 @@ export function Settings({
   const [cli, detect] = useState("");
   const [waiting, wait] = useState(false);
   const [conflict, warn] = useState("");
-  const { python, compiler, java } = p;
+  const { python, pypy, compiler, java } = p;
   useEffect(() => {
     let live = true;
     const timer = setTimeout(
@@ -77,6 +79,7 @@ export function Settings({
         helper<Record<string, string>>("runner", {
           action: "discover",
           python,
+          pypy,
           compiler,
           java,
         })
@@ -92,7 +95,7 @@ export function Settings({
       live = false;
       clearTimeout(timer);
     };
-  }, [python, compiler, java]);
+  }, [python, pypy, compiler, java]);
   useEffect(() => {
     waka("discover")
       .then(detect)
@@ -161,7 +164,7 @@ export function Settings({
       hint,
     );
   }
-  function path(label: string, key: "python" | "compiler" | "java") {
+  function path(label: string, key: "python" | "pypy" | "compiler" | "java") {
     return row(
       label,
       <input
@@ -309,11 +312,11 @@ export function Settings({
               "Identifier-only popup after 2 characters (300ms delay) or Ctrl+Space. Accept with Tab or click. No AI or snippet expansion.",
             )}
             {toggle("Completion while typing", "activateOnTyping")}
-            {toggle(
-              "Snippets",
-              "snippets",
-              "Saved templates are preserved, but automatic snippet expansion is disabled.",
-            )}
+            <p>
+              {tr(
+                "Use Snippets below the editor to insert a template. Ctrl+G jumps to a line.",
+              )}
+            </p>
             <SnippetManager prefs={p} set={set} />
 
             <h3>{tr("Language tools")}</h3>
@@ -348,8 +351,22 @@ export function Settings({
         )}
         {section === "Languages" && (
           <>
-            {pick("Default for new drafts", "language", ["Python", "Kotlin"])}
+            <div className="setting">
+              <span>{tr("Default for new drafts")}</span>
+              <CodeLanguagePicker
+                value={codeLanguageIdFromLocal(p.language)}
+                options={localCodeLanguages}
+                showExtension={false}
+                ariaLabel={tr("Default for new drafts")}
+                onChange={(languageId) =>
+                  set({
+                    language: languageId === "kotlin" ? "Kotlin" : "Python",
+                  })
+                }
+              />
+            </div>
             {path("Python 3", "python")}
+            {path("PyPy 3", "pypy")}
             {path("Kotlin compiler", "compiler")}
             {path("Java runtime", "java")}
             {pick(
@@ -543,7 +560,8 @@ export function Settings({
             <h2>{tr("Diagnostics")}</h2>
             <p>
               {tr("{count} cached problems", { count: total })} · {tr(cli)} ·
-              Python {tr(found.python ? "found" : "missing")} · Kotlin{" "}
+              Python {tr(found.python ? "found" : "missing")} · PyPy{" "}
+              {tr(found.pypy ? "found" : "missing")} · Kotlin{" "}
               {tr(found.compiler ? "found" : "missing")} · Java{" "}
               {tr(found.java ? "found" : "missing")}
             </p>

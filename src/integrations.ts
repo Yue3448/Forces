@@ -60,6 +60,8 @@ export const bindings = {
   Sidebar: "Ctrl+B",
   Focus: "Ctrl+Shift+F",
   Save: "Ctrl+S",
+  "Run selected": "Alt+R",
+  "Run all": "Alt+Shift+R",
   Home: "Alt+1",
   Problemset: "Alt+2",
   Workspace: "Alt+3",
@@ -108,6 +110,7 @@ export const defaults = {
   ...editorExtraDefaults,
   language: "Python" as Language,
   python: "",
+  pypy: "",
   compiler: "",
   java: "",
   target: "17",
@@ -121,10 +124,16 @@ export const defaults = {
 export type Preferences = typeof defaults;
 export type Change = (patch: Partial<Preferences>) => void;
 export function tools(p: Preferences) {
-  return { python: p.python, compiler: p.compiler, java: p.java };
+  return {
+    python: p.python,
+    pypy: p.pypy,
+    compiler: p.compiler,
+    java: p.java,
+  };
 }
 export function conflict(keys: typeof bindings, name: string, key: string) {
   if (/^Ctrl\+(Alt\+)?(Shift\+)?0$/.test(key)) return "Scaling and Readability";
+  if (key === "Ctrl+G") return "the editor";
   const other = Object.entries(keys).find(([n, v]) => name !== n && v === key);
   return (
     other?.[0] ??

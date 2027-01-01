@@ -17,3 +17,7 @@ Dates refer to the decision or the date its existing behavior was confirmed in t
 ## D004 · Share repository context between agents
 
 **2027-01-01 · Accepted.** Chat history may be unavailable to the next agent. [AGENTS.md](../AGENTS.md) holds the shared rules. [GEMINI.md](../GEMINI.md) directs Antigravity to them. Keep one task record per topic and use this log for decisions that affect later work.
+
+## D005 · One isolated test suite per explicit run
+
+**2027-01-01 · Implemented.** [The workflow review](research/EDITOR_AND_TESTS.md) identified repeated Kotlin compilation and ambiguous comparisons. Keep a single native slot for the full suite, reuse the JAR in memory within that suite and isolate each input independently. Preserve strict comparison by default. Label optional comparison modes and stale results explicitly. See [limits and stop behavior](PHASE5.md#local-test-suites--2027-01-01).

@@ -1,5 +1,5 @@
 import { useInterfaceText } from "./i18n";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import {
   drawSelection,
@@ -40,7 +40,16 @@ import {
 import { openSearch, searchExtension } from "./editor-search";
 import { events, type FileInfo, type Preferences } from "./integrations";
 
+import {
+  cursorInfo,
+  editorNavigation,
+  EditorTools,
+  jumpToLine,
+  pythonHints,
+} from "./editor-tools";
+
 export default function Editor({
+  goTo,
   selectAll,
   openFind,
   info,
@@ -48,6 +57,7 @@ export default function Editor({
   value,
   change,
 }: {
+  goTo?: React.RefObject<(line: number, draft: string) => void>;
   selectAll: React.RefObject<() => void>;
   openFind?: React.RefObject<() => void>;
   info: FileInfo;
@@ -56,6 +66,7 @@ export default function Editor({
   change: (text: string) => void;
 }) {
   const tr = useInterfaceText();
+  const [cursor, setCursor] = useState({ line: 1, column: 1, issues: 0 });
   const host = useRef<HTMLDivElement>(null);
   const current = useRef({
     change,
@@ -119,6 +130,7 @@ export default function Editor({
       doc: current.current.value,
       extensions: [
         history(),
+        editorNavigation(),
         drawSelection(),
         dropCursor(),
         EditorState.allowMultipleSelections.of(true),
@@ -136,6 +148,14 @@ export default function Editor({
           }),
         ),
         EditorView.updateListener.of((u) => {
+          const next = cursorInfo(u.state);
+          const prev = cursorInfo(u.startState);
+          if (
+            next.line !== prev.line ||
+            next.column !== prev.column ||
+            next.issues !== prev.issues
+          )
+            setCursor(next);
           if (u.docChanged) current.current.change(u.state.doc.toString());
           else if (u.selectionSet && u.view.hasFocus)
             events.emit("activity", {
@@ -146,6 +166,11 @@ export default function Editor({
       ],
     });
     instance.current = view;
+    setCursor(cursorInfo(view.state));
+    if (goTo)
+      goTo.current = (line, draft) => {
+        if (view.state.doc.toString() === draft) jumpToLine(view, line);
+      };
     selectAll.current = () => {
       view.focus();
       view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } });
@@ -159,18 +184,20 @@ export default function Editor({
     return () => {
       selectAll.current = () => {};
       if (openFind) openFind.current = () => {};
+      if (goTo) goTo.current = () => {};
       instance.current = null;
       view.destroy();
     };
-  }, [file, selectAll, openFind]);
+  }, [file, selectAll, openFind, goTo]);
 
   useEffect(() => {
     instance.current?.dispatch({
-      effects: compartments.current.language.reconfigure(
+      effects: compartments.current.language.reconfigure([
         createLanguageExtension(language),
-      ),
+        language === "Python" ? pythonHints(tr("Possible syntax error")) : [],
+      ]),
     });
-  }, [file, language]);
+  }, [file, language, tr]);
 
   useEffect(() => {
     instance.current?.dispatch({
@@ -282,12 +309,19 @@ export default function Editor({
 
   useEffect(() => {
     instance.current?.dispatch({
-      effects: compartments.current.aria.reconfigure(
+      effects: compartments.current.aria.reconfigure([
+        EditorState.phrases.of({
+          "Go to line": tr("Go to line"),
+          go: tr("Jump"),
+          close: tr("Close"),
+          Diagnostics: tr("Syntax hints"),
+          "No diagnostics": tr("No syntax hints"),
+        }),
         EditorView.contentAttributes.of({
           "aria-label": tr("Source draft"),
           spellcheck: "false",
         }),
-      ),
+      ]),
     });
   }, [file, tr]);
 
@@ -296,61 +330,67 @@ export default function Editor({
   }, [size, font, lineHeight, tabs, interfaceScale]);
 
   return (
-    <div
-      className="source"
-      style={
-        { "--draft-size": size + "px", fontFamily: font } as React.CSSProperties
-      }
-      data-theme={
-        syntax === "Light" ? "light" : syntax === "Dark" ? "dark" : undefined
-      }
-    >
-      <div className="code" ref={host} />
-      {map && (
-        <svg
-          className="minimap"
-          aria-hidden
-          preserveAspectRatio="none"
-          viewBox={"0 0 64 " + Math.max(100, value.split("\n").length)}
-          onPointerDown={(e) => {
-            const view = instance.current;
-            if (!view) return;
-            const box = e.currentTarget.getBoundingClientRect();
-            const line = Math.min(
-              view.state.doc.lines,
-              1 +
-                Math.floor(
-                  ((e.clientY - box.top) / box.height) *
-                    Math.max(100, view.state.doc.lines),
+    <>
+      <div
+        className="source"
+        style={
+          {
+            "--draft-size": size + "px",
+            fontFamily: font,
+          } as React.CSSProperties
+        }
+        data-theme={
+          syntax === "Light" ? "light" : syntax === "Dark" ? "dark" : undefined
+        }
+      >
+        <div className="code" ref={host} />
+        {map && (
+          <svg
+            className="minimap"
+            aria-hidden
+            preserveAspectRatio="none"
+            viewBox={"0 0 64 " + Math.max(100, value.split("\n").length)}
+            onPointerDown={(e) => {
+              const view = instance.current;
+              if (!view) return;
+              const box = e.currentTarget.getBoundingClientRect();
+              const line = Math.min(
+                view.state.doc.lines,
+                1 +
+                  Math.floor(
+                    ((e.clientY - box.top) / box.height) *
+                      Math.max(100, view.state.doc.lines),
+                  ),
+              );
+              view.dispatch({
+                effects: EditorView.scrollIntoView(
+                  view.state.doc.line(line).from,
+                  { y: "center" },
                 ),
-            );
-            view.dispatch({
-              effects: EditorView.scrollIntoView(
-                view.state.doc.line(line).from,
-                { y: "center" },
-              ),
-            });
-          }}
-        >
-          <path
-            stroke="currentColor"
-            strokeWidth=".65"
-            d={value
-              .split("\n")
-              .map((line, i) =>
-                line.trim()
-                  ? "M" +
-                    Math.min(62, line.search(/\S/)) +
-                    " " +
-                    (i + 0.5) +
-                    "H" +
-                    Math.min(64, line.length)
-                  : "",
-              )
-              .join("")}
-          />
-        </svg>
-      )}
-    </div>
+              });
+            }}
+          >
+            <path
+              stroke="currentColor"
+              strokeWidth=".65"
+              d={value
+                .split("\n")
+                .map((line, i) =>
+                  line.trim()
+                    ? "M" +
+                      Math.min(62, line.search(/\S/)) +
+                      " " +
+                      (i + 0.5) +
+                      "H" +
+                      Math.min(64, line.length)
+                    : "",
+                )
+                .join("")}
+            />
+          </svg>
+        )}
+      </div>
+      <EditorTools key={file} {...{ instance, language, prefs, cursor }} />
+    </>
   );
 }

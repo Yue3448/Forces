@@ -109,7 +109,7 @@ export function SnippetManager({
               </div>
               <input
                 type="checkbox"
-                aria-label={`${tr("Enable snippet")} ${s.prefix}`}
+                aria-label={`${tr("Enable snippet")} ${s.language} ${s.prefix}`}
                 checked={on}
                 onChange={(e) => toggleBuiltin(s.id, e.target.checked)}
               />
@@ -153,7 +153,7 @@ export function SnippetManager({
               </button>
               <input
                 type="checkbox"
-                aria-label={`${tr("Enable snippet")} ${s.prefix}`}
+                aria-label={`${tr("Enable snippet")} ${s.language} ${s.prefix}`}
                 checked={s.enabled}
                 onChange={(e) => toggleCustom(s.id, e.target.checked)}
               />
