@@ -1,3 +1,4 @@
+import { ScalingSettings, ScaleControl } from "./scaling";
 import { version } from "../package.json";
 import { useInterfaceText } from "./i18n";
 import { LanguageSelector } from "./language-selector";
@@ -186,6 +187,11 @@ export function Settings({
           );
         })}
       </div>
+      {section === "Appearance" && (
+        <section>
+          <ScalingSettings prefs={p} set={set} />
+        </section>
+      )}
       <section>
         <h2>{tr(section)}</h2>
         {section === "General" && (
@@ -250,11 +256,10 @@ export function Settings({
               "Liberation Mono",
               "sans-serif",
             ])}
-            {pick(
-              "Font size · px",
-              "size",
-              Array.from({ length: 13 }, (_, i) => 12 + i),
-            )}
+            <div className="setting scale-setting">
+              {tr("Editor font size")}
+              <ScaleControl scale="size" prefs={p} set={set} slider />
+            </div>
             {pick(
               "Tab size",
               "tabs",

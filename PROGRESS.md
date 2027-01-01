@@ -1,5 +1,13 @@
 # Project status · 2027-01-01
 
+## Phase 5 · UI scaling and workspace zoom · 2027-01-01
+
+Added [independent scaling](DESIGN.md#scaling-and-readability) to Appearance and Workspace in English and Russian. Kept the shipped CodeMirror 6 editor and its 15px default by request. The main window gains only the [Tauri webview zoom permission](https://v2.tauri.app/reference/javascript/api/namespacewebview/#setzoom). Checked Tauri 2.13.1 and the local Wry WebKitGTK backend on 2027-01-01. It calls WebKit’s page zoom API. The reader and editor use their own text sizes within that page.
+
+**Checks.** Built the optimized Tauri application with `--no-bundle` including TypeScript and Vite. Passed ESLint, Prettier, 26 Vitest and 22 offline Rust tests. Skipped the opt-in live API test. Used isolated guest storage and synthetic text on Arch with WebKitGTK 2.54.4. Checked 1366×768 and 1920×1080 windows on Xvfb, including Russian labels, command palette, Focus Mode, Shift-plus, global keypad add/subtract, reset, panel Ctrl+wheel, sliders, scrolling, selection, undo and pointer/keyboard split resizing. Confirmed 175% interface, 200% statement and 32px editor settings after restart and checked the shared reset. Also exercised global and editor shortcuts with simulated 2× GTK scaling (2732×1536 pixels) and nested Niri Wayland (720×768 window).
+
+**Limits.** No physical high-DPI, fractional scaling, mixed-monitor or independent desktop compositor tests. Native popup and tooltip sizing depends on GTK. Ctrl+Alt+keypad add left the size unchanged in one Xvfb Focus Mode check. The main keyboard Ctrl+Alt+equals worked in Workspace. Desktop shortcuts may consume combinations before WebKit receives them. No autocomplete extension is enabled in Forces, so suggestion popups were not exercised.
+
 ## Phase 5 · Automatic Linux release packages
 
 Added [release automation](docs/LINUX_DESKTOP.md#release-automation) and permanent download names to v0.2.0 while preserving its original assets. Downloaded both packages through the README Latest links and verified byte equality and SHA-256. A new release marked Latest can have missing links until its build finishes.

@@ -72,6 +72,11 @@ export default function Editor({
           spellcheck: "false",
         }),
         syntax === "Plain" ? [] : syntaxHighlighting(colors),
+        EditorView.theme({
+          "&": { fontSize: "var(--draft-size)" },
+          ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.6" },
+          ".cm-tooltip, .cm-panel": { fontSize: "inherit" },
+        }),
         wrapping.current.of([]),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) current.current.change(u.state.doc.toString());
@@ -100,10 +105,16 @@ export default function Editor({
     });
   }, [wrap, file, language, tabs, syntax, tr]);
 
+  useEffect(() => {
+    instance.current?.requestMeasure();
+  }, [size, font, prefs.interfaceScale]);
+
   return (
     <div
       className="source"
-      style={{ fontSize: size, fontFamily: font }}
+      style={
+        { "--draft-size": size + "px", fontFamily: font } as React.CSSProperties
+      }
       data-theme={
         syntax === "Light" ? "light" : syntax === "Dark" ? "dark" : undefined
       }

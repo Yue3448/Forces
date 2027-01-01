@@ -11,7 +11,7 @@
     "windows": [{"label":"main","title":"Forces","width":1040,"height":720,"minWidth":720,"minHeight":510}],
     "security": {
       "csp":"default-src 'self'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'",
-      "capabilities":[{"identifier":"public-reader","windows":["main"],"permissions":["allow-snapshot","allow-read-statement-clipboard","allow-open-problem-page","allow-list-clipboard-statements","allow-save-clipboard-statement","allow-delete-clipboard-statement","allow-statement","allow-import-statement","allow-receive-samples","allow-stop-receiver","allow-synchronize","allow-clear-catalog","allow-helper"]}]
+      "capabilities":[{"identifier":"public-reader","windows":["main"],"permissions":["core:webview:allow-set-webview-zoom","allow-snapshot","allow-read-statement-clipboard","allow-open-problem-page","allow-list-clipboard-statements","allow-save-clipboard-statement","allow-delete-clipboard-statement","allow-statement","allow-import-statement","allow-receive-samples","allow-stop-receiver","allow-synchronize","allow-clear-catalog","allow-helper"]}]
     }
   },
   "bundle": {

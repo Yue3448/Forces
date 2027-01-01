@@ -89,6 +89,8 @@ export const defaults = {
   accent: "Iris",
   ui: "system-ui",
   compact: false,
+  interfaceScale: 100,
+  statementScale: 100,
   size: 15,
   width: 42,
   wrap: false,
@@ -114,6 +116,7 @@ export function tools(p: Preferences) {
   return { python: p.python, compiler: p.compiler, java: p.java };
 }
 export function conflict(keys: typeof bindings, name: string, key: string) {
+  if (/^Ctrl\+(Alt\+)?(Shift\+)?0$/.test(key)) return "Scaling and Readability";
   const other = Object.entries(keys).find(([n, v]) => name !== n && v === key);
   return (
     other?.[0] ??

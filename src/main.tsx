@@ -1,5 +1,6 @@
 import { InterfaceLocaleContext, translator, useInterfaceText } from "./i18n";
 import { interfaceLanguage } from "./languages";
+import { restoreScaling, useScaling } from "./scaling";
 import { Brand } from "./brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -65,15 +66,24 @@ function App() {
     defaults,
   );
   const locale = interfaceLanguage(stored.interfaceLocale).locale;
-  const prefs = { ...defaults, ...stored, interfaceLocale: locale };
+  const prefs = {
+    ...defaults,
+    ...stored,
+    ...restoreScaling(stored),
+    interfaceLocale: locale,
+  };
   const tr = translator(locale);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
   const set: Change = (patch) => persist({ ...prefs, ...patch });
+  const zoomFailed = useScaling(prefs, set);
   const cache = useCache(prefs.syncOnStart && !prefError, locale);
   return (
     <InterfaceLocaleContext.Provider value={locale}>
+      {zoomFailed && (
+        <div role="alert">{tr("Could not apply interface scale.")}</div>
+      )}
       {cache.data ? (
         <Desktop
           key={cache.data.profile?.handle.toLowerCase() ?? ""}

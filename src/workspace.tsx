@@ -1,3 +1,4 @@
+import { ScaleControl } from "./scaling";
 import { useInterfaceText } from "./i18n";
 import { lazy, Suspense, useRef } from "react";
 const Editor = lazy(() => import("./editor"));
@@ -12,6 +13,12 @@ import {
 import { useState, useEffect } from "react";
 import {
   Play,
+  Check,
+  WrapText,
+  TextSelect,
+  BookOpen,
+  NotebookPen,
+  History,
   Save as SaveIcon,
   Bookmark,
   Maximize2,
@@ -158,7 +165,7 @@ export function Workspace({
     );
   }
   function resize(width: number) {
-    set({ ...prefs, width: Math.max(28, Math.min(68, Math.round(width))) });
+    set({ width: Math.max(28, Math.min(68, Math.round(width))) });
   }
   return (
     <div className="workspace">
@@ -195,17 +202,37 @@ export function Workspace({
       <div className="split">
         {!focus && (
           <>
-            <section style={{ width: prefs.width + "%" }}>
+            <section
+              data-statement-panel={tab === "Statement" ? "" : undefined}
+              style={
+                {
+                  width: prefs.width + "%",
+                  "--statement-scale": prefs.statementScale / 100,
+                } as React.CSSProperties
+              }
+            >
               <div className="row tabs">
-                {["Statement", "Notes", "Official history"].map((t) => (
+                {(
+                  [
+                    ["Statement", BookOpen],
+                    ["Notes", NotebookPen],
+                    ["Official history", History],
+                  ] as const
+                ).map(([t, Icon]) => (
                   <button
                     key={t}
+                    title={tr(t)}
+                    aria-label={tr(t)}
                     aria-pressed={t === tab}
                     onClick={() => select(t)}
                   >
-                    {tr(t)}
+                    <Icon />
+                    <span>{tr(t)}</span>
                   </button>
                 ))}
+                {tab === "Statement" && (
+                  <ScaleControl scale="statementScale" {...{ prefs, set }} />
+                )}
               </div>
               {tab === "Official history" ? (
                 <div className="scroll">
@@ -248,9 +275,11 @@ export function Workspace({
                 if (["ArrowLeft", "ArrowRight"].includes(ev.key))
                   resize(prefs.width + (ev.key === "ArrowLeft" ? -2 : 2));
               }}
-              onPointerDown={(ev) =>
-                ev.currentTarget.setPointerCapture(ev.pointerId)
-              }
+              onPointerDown={(ev) => {
+                ev.preventDefault();
+                ev.currentTarget.focus();
+                ev.currentTarget.setPointerCapture(ev.pointerId);
+              }}
               onPointerMove={(ev) => {
                 if (ev.currentTarget.hasPointerCapture(ev.pointerId)) {
                   const box =
@@ -276,25 +305,33 @@ export function Workspace({
             </select>
             <button
               id="saveDraft"
-              title={prefs.keys.Save}
+              aria-label={tr(saved ? "Saved" : "Save")}
+              title={tr("Save") + " · " + prefs.keys.Save}
               onClick={() => persist(e.draft ?? "", true)}
             >
-              <SaveIcon />
-              {tr(saved ? "Saved" : "Save")}
+              {saved ? <Check /> : <SaveIcon />}
+              <span>{tr(saved ? "Saved" : "Save")}</span>
             </button>
             <button
+              title={tr("Wrap")}
+              aria-label={tr("Wrap")}
               aria-pressed={prefs.wrap}
               onClick={() => set({ wrap: !prefs.wrap })}
             >
-              {tr("Wrap")}
+              <WrapText />
+              <span>{tr("Wrap")}</span>
             </button>
             <button
+              title={tr("Select draft · Ctrl+C")}
+              aria-label={tr("Select draft · Ctrl+C")}
               onClick={() => {
                 selectAll.current();
               }}
             >
-              {tr("Select draft · Ctrl+C")}
+              <TextSelect />
+              <span>{tr("Select draft · Ctrl+C")}</span>
             </button>
+            <ScaleControl scale="size" {...{ prefs, set }} />
           </div>
           <Suspense fallback={<p>{tr("Loading editor…")}</p>}>
             <Editor

@@ -28,7 +28,7 @@ Selection mixes 14% of the current accent into the rail. Use a stronger secondar
 ## Identity and layout
 
 - Pair the original terminal in [forces.svg](src-tauri/icons/forces.svg) with the lowercase **forces.** wordmark. Use the same asset in the rail, guest welcome and About. Run `sh packaging/linux/icons.sh` with librsvg to render each desktop PNG directly from the SVG. The 512px Tauri asset is icon.png. Keep transparent corners at every size. Keep credits in About and README.
-- Use the Linux system sans at 14px/1.5 with tabular digits, 22px page titles, 16px section headings, 13px tables and 12px metadata. The welcome headline uses 28px. Use monospace for IDs, local test data and configurable 12–24px drafts.
+- Use the Linux system sans at 14px/1.5 with tabular digits, 22px page titles, 16px section headings, 13px tables and 12px metadata. The welcome headline uses 28px. Use monospace for IDs, local test data and configurable 10–32px drafts.
 - Space actions by 8px, stacks and split panels by 16px, and laptop page edges by 24–28px. On wider displays use 32–48px insets and cap reading pages at 1440px. At 960px or less collapse the rail and stack the Home and Analytics columns.
 - Center one onboarding form for new guests. Retain guest practice tools when a catalog or unfinished work exists. For tracked profiles, keep activity and recent history together beside unfinished work, recommendations and difficulty counts.
 
@@ -64,6 +64,12 @@ The [language registry](src/languages.ts) supplies each locale identifier, nativ
 
 The interface preference applies immediately and persists across launches. Existing installations start in English. Workspace keeps each imported statement’s language and the draft’s programming language as separate choices.
 
+## Scaling and readability
+
+Settings → Appearance provides three sliders with step buttons. Interface scale runs from 75% to 175% and statement scale from 75% to 200%, both in five-point steps starting at 100%. Editor size runs from 10px to 32px in single pixels and retains the 15px default. The Editor category shares the same size setting. Click a value to reset just that setting. Reset to defaults in this section restores all three, leaving the theme, panel width and other preferences intact.
+
+The shell applies [Tauri webview zoom](https://v2.tauri.app/reference/javascript/api/namespacewebview/#setzoom) to the bundled main window. WebKit reflows the whole document, including dialogs and the workspace. Native GTK popups and title tooltips can follow desktop scaling. The other two values are relative to that page zoom and persist independently in the existing shared editor preferences. Statement text, headings, math, samples and Markdown source scale inside the reader. CodeMirror uses a theme with relative line spacing and requests fresh measurements without recreating the document. At narrow panel widths, labeled icons replace toolbar text and the reader scrolls under its controls.
+
 ## Keyboard
 
 |Keys|Action|
@@ -73,8 +79,13 @@ The interface preference applies immediately and persists across launches. Exist
 |/ then Down|Search in Problemset or Notebook and focus the first match|
 |Up, Down, Enter on problem titles|Move between rows and open a problem|
 |Left, Right on the separator|Resize the statement in two percentage point steps|
+|Ctrl Plus, Minus, 0|Increase, decrease or reset interface scale|
+|Ctrl Alt Plus, Minus, 0 in Workspace|Increase, decrease or reset editor size|
+|Ctrl wheel over Statement or source|Adjust only the hovered panel|
 |Ctrl S|Explicitly save the draft|
 |Ctrl Shift F, Escape|Toggle or leave Focus Mode|
+
+Plus accepts Shift where needed and the unshifted equals key. Keypad add, subtract and zero also work. The scaling shortcuts take priority over existing custom reset-key assignments. Reassign conflicting actions in Keybindings.
 
 ## Data and interpretation
 

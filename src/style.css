@@ -758,10 +758,6 @@ input[type="checkbox"]:checked::before {
   height: 100%;
   outline: none;
 }
-.code .cm-scroller {
-  font-family: inherit;
-  line-height: 1.6;
-}
 .code .cm-gutters {
   background: var(--rail);
   color: var(--muted);
@@ -1308,10 +1304,10 @@ summary:focus-visible,
   margin: 1em 0 0.45em;
 }
 .markdown-reading h1 {
-  font-size: 1.45rem;
+  font-size: 1.65em;
 }
 .markdown-reading h2 {
-  font-size: 1.17rem;
+  font-size: 1.34em;
 }
 .markdown-reading :is(ul, ol) {
   padding-inline-start: 1.6em;
@@ -1346,4 +1342,114 @@ summary:focus-visible,
   width: 100%;
   min-height: 4rem;
   font-family: monospace;
+}
+
+.reading {
+  font-size: calc(14px * var(--statement-scale, 1));
+}
+.reading :is(p, pre, code, table, td, th) {
+  font-size: inherit;
+}
+.reading h3 {
+  font-size: 1.14em;
+}
+.clipboard-statement .markdown-source {
+  font-size: calc(13px * var(--statement-scale, 1));
+}
+.scale-control {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--raised);
+  padding: 2px;
+  border-radius: var(--md);
+  margin-left: auto;
+  flex: none;
+}
+.scale-control button {
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  border-radius: var(--sm);
+}
+.scale-control button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.scale-control .scale-value {
+  min-width: 52px;
+  color: var(--accent);
+}
+.preferences > section + section {
+  margin-top: 16px;
+}
+.scale-setting {
+  flex-wrap: wrap;
+}
+.scale-setting input[type="range"] {
+  width: clamp(92px, 18vw, 180px);
+  accent-color: var(--accent);
+  padding: 0;
+  margin-inline: 6px;
+  cursor: pointer;
+}
+.split section > .row,
+.workspace > .line {
+  flex: none;
+}
+.split section > .row > button,
+.statement button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  header,
+  footer {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 6px;
+  }
+  .workspace > .line {
+    gap: 4px;
+  }
+  .split section {
+    padding: 8px;
+  }
+  .statement {
+    padding: 8px;
+  }
+}
+.split section {
+  container-type: inline-size;
+}
+.statement {
+  overflow: auto;
+  min-height: 130px;
+}
+.split section > .row > button:not(#saveDraft) svg {
+  display: none;
+}
+@container (max-width: 410px) {
+  .split section > .row > button span {
+    display: none;
+  }
+  .split section > .row > button:not(#saveDraft) svg {
+    display: block;
+  }
+  .split section > .row > button {
+    padding: 8px;
+  }
+}
+@media (max-height: 540px) {
+  .workspace {
+    min-height: 320px;
+    gap: 8px;
+  }
+  header {
+    height: auto;
+    padding-block: 6px;
+  }
+  .split section {
+    padding: 8px;
+    gap: 6px;
+  }
 }

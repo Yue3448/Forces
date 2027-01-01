@@ -1,4 +1,14 @@
 export const russian = {
+  "Scaling and Readability": "Масштаб и читаемость",
+  "Interface scale": "Масштаб интерфейса",
+  "Statement scale": "Масштаб условия",
+  "Editor font size": "Размер шрифта редактора",
+  "Ctrl + wheel": "Ctrl + колесо мыши",
+  "Decrease {setting}": "Уменьшить · {setting}",
+  "Increase {setting}": "Увеличить · {setting}",
+  "Reset {setting}": "Сбросить · {setting}",
+  "Could not apply interface scale.":
+    "Не удалось применить масштаб интерфейса.",
   "Files and Competitive Companion": "Файлы и Competitive Companion",
   "Import problem statement": "Импорт условия задачи",
   "Copy the statement in your browser, then paste it here to preview and save an offline copy.":
