@@ -1,5 +1,9 @@
 # Project status · 2027-01-01
 
+## Phase 5 · Local clipboard inspection · 2027-01-01
+
+Added a standalone [GTK 3 inspector](docs/research/PROBLEM_RETRIEVAL.md#local-clipboard-inspector--2027-01-01) for manually comparing browser selections before conversion. Three Python tests cover decoding, marker detection and target selection. Checked a local synthetic page in Firefox and Chromium on Xvfb. No live statement, website integration, storage or application import changes.
+
 ## Phase 5 · Contextual math review · 2027-01-01
 
 [Browser findings and limits](docs/research/PROBLEM_RETRIEVAL.md#contextual-clipboard-math--2027-01-01) cover synthetic Firefox and Chromium copies. Added semantic script extraction before Markdown, per-import sequence and array context, and optional English and Russian review of ambiguous expressions. Existing Markdown and recovery copies stay in place until the user saves changes. No website integration changes or live statement checks.

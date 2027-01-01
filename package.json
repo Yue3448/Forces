@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "clipboard:inspect": "python3 experiments/clipboard_math.py",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "test": "vitest run",

@@ -40,6 +40,8 @@ For finished public practice problems only, use material you have permission to 
 
 **Review math formatting** is optional in the preview and saved reader. Compare the original expression with the rendered suggestion, edit the LaTeX if needed, then choose **Accept** or **Reject**. Save to keep accepted changes. For example, plain `109` in a bound remains unchanged unless you confirm a power. **Original import** shows the recovery copy. See [browser checks and limits](docs/research/PROBLEM_RETRIEVAL.md#contextual-clipboard-math--2027-01-01).
 
+To compare browser clipboard formats before conversion, run `npm run clipboard:inspect` in the checkout. See the [local inspector instructions](docs/research/PROBLEM_RETRIEVAL.md#local-clipboard-inspector--2027-01-01) for GTK requirements and privacy limits.
+
 Clipboard statements are kept in the app’s private SQLite file for the selected profile, problem and language. Open the same problem to read them offline. The interface language can be switched independently. Missing diagrams, ambiguous labels and formulas that lost their original notation need manual review. See the [format and compatibility notes](docs/research/PROBLEM_RETRIEVAL.md#manual-clipboard-import--2026-12-31).
 
 Other local import options are under **Files and Competitive Companion**.
