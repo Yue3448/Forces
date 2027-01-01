@@ -58,90 +58,96 @@ export function History({
   return (
     <>
       {!short && pages > 1 && (
-        <div className="row">
-          <button disabled={!current} onClick={() => setPage(0)}>
-            {tr("Newest")}
-          </button>
-          <button disabled={!current} onClick={() => setPage(current - 1)}>
-            {tr("Previous")}
-          </button>
-          <span>
+        <div className="line pagination-bar">
+          <div className="row">
+            <button disabled={!current} onClick={() => setPage(0)}>
+              {tr("Newest")}
+            </button>
+            <button disabled={!current} onClick={() => setPage(current - 1)}>
+              {tr("Previous")}
+            </button>
+          </div>
+          <span className="page-pill">
             {tr("Page")} {current + 1} {tr("of")} {pages}
           </span>
-          <button
-            disabled={current === pages - 1}
-            onClick={() => setPage(current + 1)}
-          >
-            {tr("Next")}
-          </button>
-          <button
-            disabled={current === pages - 1}
-            onClick={() => setPage(pages - 1)}
-          >
-            {tr("Oldest")}
-          </button>
+          <div className="row">
+            <button
+              disabled={current === pages - 1}
+              onClick={() => setPage(current + 1)}
+            >
+              {tr("Next")}
+            </button>
+            <button
+              disabled={current === pages - 1}
+              onClick={() => setPage(pages - 1)}
+            >
+              {tr("Oldest")}
+            </button>
+          </div>
         </div>
       )}
-      <table>
-        <thead>
-          <tr>
-            {!short && <th>{tr("Submission")}</th>}
-            <th>{tr("Problem")}</th>
-            <th>{tr("Codeforces verdict")}</th>
-            {short && <th>{tr("Date")}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data.submissions
-            .slice(short ? 0 : current * size, short ? 5 : (current + 1) * size)
-            .map(({ submission: s, observed }) => (
-              <tr key={s.id}>
-                {!short && (
-                  <td>
-                    #{s.id}
-                    <p>{date(s.creationTimeSeconds * 1000, locale)}</p>
-                  </td>
-                )}
-                <td>
-                  <button className="link" onClick={() => open(s.problem)}>
-                    <code>{problemId(s.problem)}</code>
-                    {s.problem.name}
-                  </button>
+      <div className={short ? "table-wrap table-inline" : "table-wrap"}>
+        <table>
+          <thead>
+            <tr>
+              {!short && <th>{tr("Submission")}</th>}
+              <th>{tr("Problem")}</th>
+              <th>{tr("Codeforces verdict")}</th>
+              {short && <th>{tr("Date")}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {data.submissions
+              .slice(short ? 0 : current * size, short ? 5 : (current + 1) * size)
+              .map(({ submission: s, observed }) => (
+                <tr key={s.id}>
                   {!short && (
-                    <p>
-                      {s.programmingLanguage}
-                      {codeforcesLanguage(s.programmingLanguage) === "Kotlin"
-                        ? " · .kt"
-                        : codeforcesLanguage(s.programmingLanguage) === "Python"
-                          ? " · .py"
-                          : ""}
-                    </p>
+                    <td className="submission-id">
+                      <code>#{s.id}</code>
+                      <p>{date(s.creationTimeSeconds * 1000, locale)}</p>
+                    </td>
                   )}
-                </td>
-                <td>
-                  <Verdict s={s} />
-                  {!short && (
-                    <p>
-                      {tr("Seen")} {date(observed, locale)}
-                    </p>
-                  )}
-                </td>
-                {short && (
                   <td>
-                    <small>
-                      {new Date(
-                        s.creationTimeSeconds * 1000,
-                      ).toLocaleDateString(locale, {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </small>
+                    <button className="link" onClick={() => open(s.problem)}>
+                      <code>{problemId(s.problem)}</code>
+                      {s.problem.name}
+                    </button>
+                    {!short && (
+                      <p>
+                        {s.programmingLanguage}
+                        {codeforcesLanguage(s.programmingLanguage) === "Kotlin"
+                          ? " · .kt"
+                          : codeforcesLanguage(s.programmingLanguage) === "Python"
+                            ? " · .py"
+                            : ""}
+                      </p>
+                    )}
                   </td>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
+                  <td>
+                    <Verdict s={s} />
+                    {!short && (
+                      <p>
+                        {tr("Seen")} {date(observed, locale)}
+                      </p>
+                    )}
+                  </td>
+                  {short && (
+                    <td>
+                      <small className="date-cell">
+                        {new Date(
+                          s.creationTimeSeconds * 1000,
+                        ).toLocaleDateString(locale, {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </small>
+                    </td>
+                  )}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
@@ -214,13 +220,16 @@ export function Activity({ stats: s }: { stats: Stats }) {
           4+
         </div>
       </div>
-      <details>
+      <details className="daily-counts">
         <summary>{tr("Daily counts")}</summary>
-        {[...s.days].map(([d, n]) => (
-          <p key={d}>
-            {new Date(d * 86400000).toISOString().slice(0, 10)} · {n}
-          </p>
-        ))}
+        <div className="daily-list">
+          {[...s.days].map(([d, n]) => (
+            <p key={d}>
+              <code>{new Date(d * 86400000).toISOString().slice(0, 10)}</code>
+              <b>{n}</b>
+            </p>
+          ))}
+        </div>
       </details>
     </>
   );
@@ -247,7 +256,7 @@ export function Analytics({ stats: s }: { stats: Stats }) {
       </section>
       <section>
         <h2>{tr("Submission trends")}</h2>
-        <div className="metrics">
+        <div className="metrics analytics-metrics">
           <div>
             <strong>{s.volume(0)}</strong>
             {tr("Last 7 days")}
