@@ -1,10 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=Forces
-Comment=A minimalist Codeforces desktop client
+GenericName=Codeforces Desktop Client
+Comment=Unofficial Codeforces desktop client for personal practice
 Exec=forces
 Icon=forces
 Terminal=false
 Categories=Development;Education;
+Keywords=codeforces;competitive programming;algorithms;practice;editor;
 StartupNotify=true
 StartupWMClass=Forces

@@ -1,24 +1,69 @@
-# Build the production executable in this checkout first.
+# Checkout-local Arch Linux PKGBUILD.
+# Build the production executable first:
+#   npm ci && npm run tauri -- build --no-bundle
+# Then package (and optionally install):
+#   cd packaging/linux && makepkg -si
+#
+# Full build prerequisites (not listed in makedepends because this recipe
+# stages an already-built binary and CI installs Node via setup-node):
+#   base-devel rust nodejs npm python pkgconf librsvg xdotool desktop-file-utils
+#
+# For an AUR source-build template using GitHub release tarballs, see PKGBUILD.aur.
+
 pkgname=forces
 pkgver=0.2.2
 pkgrel=1
-pkgdesc='A minimalist Codeforces desktop client'
-arch=(x86_64)
-depends=(gtk3 webkit2gtk-4.1 'openssl>=4' hicolor-icon-theme)
-optdepends=('python: local helpers' 'bubblewrap: local execution')
-options=(!debug !strip)
+pkgdesc='Unofficial Codeforces desktop client for personal practice'
+arch=('x86_64')
+url='https://github.com/Yue3448/Forces'
+# Pending repo-root LICENSE added in parallel; update to exact SPDX ID in Stage 4.
+license=('LicenseRef-custom')
+depends=(
+    'gtk3'
+    'webkit2gtk-4.1'
+    'openssl>=4'
+    'hicolor-icon-theme'
+    'ca-certificates'
+)
+makedepends=()
+optdepends=(
+    'python: local test runner and WakaTime helpers (/usr/bin/python3)'
+    'bubblewrap: sandboxed local test execution'
+    'pypy3: local PyPy 3 test execution'
+    'kotlin: local Kotlin JVM compilation and execution'
+    'jdk-openjdk: Java runtime for local Kotlin execution'
+    'xdg-utils: open external links and WakaTime dashboard'
+    'libsecret: store WakaTime API key in Secret Service'
+    'zenity: prompt for WakaTime API key'
+    'gcc: C and C++ compiler toolchain for external practice'
+    'go: Go compiler toolchain for external practice'
+    'rust: Rust compiler toolchain for external practice'
+)
+source=()
+sha256sums=()
+options=('!debug' '!strip')
 
 package() {
-    local project="$startdir/../.." size
-    if [[ -f "$startdir/NOTICES" ]]; then
-        install -Dm644 "$startdir/NOTICES" "$pkgdir/usr/share/licenses/forces/NOTICES"
+    local project="$startdir/../.." size icon
+
+    if [[ -f "$startdir/LICENSE" ]]; then
+        install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    elif [[ -f "$project/LICENSE" ]]; then
+        install -Dm644 "$project/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     fi
-    install -Dm755 "$project/src-tauri/target/release/forces" "$pkgdir/usr/bin/forces"
-    install -Dm644 "$startdir/forces.desktop" "$pkgdir/usr/share/applications/forces.desktop"
+    if [[ -f "$startdir/NOTICES" ]]; then
+        install -Dm644 "$startdir/NOTICES" "$pkgdir/usr/share/licenses/$pkgname/NOTICES"
+    fi
+
+    install -Dm755 "$project/src-tauri/target/release/forces" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/forces.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+
     for size in 16 32 48 64 128 256 512; do
-        local icon="${size}x$size.png"
+        icon="${size}x$size.png"
         if (( size == 512 )); then icon=icon.png; fi
         install -Dm644 "$project/src-tauri/icons/$icon" \
-            "$pkgdir/usr/share/icons/hicolor/${size}x$size/apps/forces.png"
+            "$pkgdir/usr/share/icons/hicolor/${size}x$size/apps/$pkgname.png"
     done
+    install -Dm644 "$project/src-tauri/icons/forces.svg" \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
 }

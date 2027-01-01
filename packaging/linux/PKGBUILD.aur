@@ -1,0 +1,101 @@
+# Maintainer: Forces <Yue3448@users.noreply.github.com>
+# AUR-ready source-build template for Forces.
+# Before submitting to the AUR:
+#   1. Bump pkgver and reset pkgrel=1 to match the published release tag.
+#   2. Update license=(...) to the exact SPDX identifier matching the repo LICENSE file.
+#   3. Run `updpkgsums` to replace 'SKIP' with the real release tarball SHA-256.
+#   4. Generate `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`.
+#   5. Verify in a clean chroot (e.g., `pkgctl build`) and inspect with `namcap`.
+#   6. Rename this file to `PKGBUILD` in the AUR repository.
+
+pkgname=forces
+pkgver=0.2.2
+pkgrel=1
+pkgdesc='Unofficial Codeforces desktop client for personal practice'
+arch=('x86_64')
+url='https://github.com/Yue3448/Forces'
+# Pending repo-root LICENSE added in parallel; update to exact SPDX ID in Stage 4.
+license=('LicenseRef-custom')
+depends=(
+    'gtk3'
+    'webkit2gtk-4.1'
+    'openssl>=4'
+    'hicolor-icon-theme'
+    'ca-certificates'
+)
+makedepends=(
+    'rust'
+    'cargo'
+    'nodejs'
+    'npm'
+    'python'
+    'pkgconf'
+    'librsvg'
+    'xdotool'
+    'desktop-file-utils'
+)
+optdepends=(
+    'python: local test runner and WakaTime helpers (/usr/bin/python3)'
+    'bubblewrap: sandboxed local test execution'
+    'pypy3: local PyPy 3 test execution'
+    'kotlin: local Kotlin JVM compilation and execution'
+    'jdk-openjdk: Java runtime for local Kotlin execution'
+    'xdg-utils: open external links and WakaTime dashboard'
+    'libsecret: store WakaTime API key in Secret Service'
+    'zenity: prompt for WakaTime API key'
+    'gcc: C and C++ compiler toolchain for external practice'
+    'go: Go compiler toolchain for external practice'
+    'rust: Rust compiler toolchain for external practice'
+)
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+# Avoid Arch's default -flto=auto clashing with Rust release linking.
+options=('!debug' '!lto')
+
+prepare() {
+    cd "Forces-${pkgver}"
+    export npm_config_cache="$srcdir/npm-cache"
+    npm ci
+    export CARGO_HOME="$srcdir/cargo-home"
+    cargo fetch --locked --manifest-path src-tauri/Cargo.toml
+}
+
+build() {
+    cd "Forces-${pkgver}"
+    export npm_config_cache="$srcdir/npm-cache"
+    export CARGO_HOME="$srcdir/cargo-home"
+    export VITE_FORCES_VERSION="$pkgver"
+    export RUSTFLAGS="--remap-path-prefix=$srcdir=/build -C strip=symbols"
+
+    npm run tauri -- build --no-bundle --config "{\"version\":\"${pkgver}\"}" -- --locked --offline
+    python3 packaging/linux/notices.py > packaging/linux/NOTICES
+}
+
+check() {
+    cd "Forces-${pkgver}"
+    desktop-file-validate packaging/linux/forces.desktop
+}
+
+package() {
+    cd "Forces-${pkgver}"
+    local size icon
+
+    if [[ -f LICENSE ]]; then
+        install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    fi
+    if [[ -f packaging/linux/NOTICES ]]; then
+        install -Dm644 packaging/linux/NOTICES "$pkgdir/usr/share/licenses/$pkgname/NOTICES"
+    fi
+
+    install -Dm755 "src-tauri/target/release/forces" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "packaging/linux/forces.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+
+    for size in 16 32 48 64 128 256 512; do
+        icon="${size}x$size.png"
+        if (( size == 512 )); then icon=icon.png; fi
+        install -Dm644 "src-tauri/icons/$icon" \
+            "$pkgdir/usr/share/icons/hicolor/${size}x$size/apps/$pkgname.png"
+    done
+    install -Dm644 "src-tauri/icons/forces.svg" \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
+}
